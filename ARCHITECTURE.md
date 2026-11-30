@@ -16,12 +16,26 @@ FurnaceRhythmGame (composition root) ── supplies tuning ──────�
 
 `FurnaceRhythmGame` wires the controller and presenter. The controller forwards input and elapsed time to the Unity-independent `FurnaceShift` rules, then publishes a display snapshot. The presenter listens for snapshots and builds and updates the HUD. `FurnaceRhythmTuning` supplies timing and art configuration.
 
+## Front-end flow
+
+```text
+FurnaceRhythmLoading ──async──> FurnaceRhythmMainMenu ──PLAY──> FurnaceRhythmLoading ──async──> FurnaceRhythmDay1
+   (build index 0)                  (index 1)                                                    (index 2)
+```
+
+`FurnaceSceneLoader` is the single runtime scene loader (R-7.3). It stores the requested target, ignores repeated requests, and opens the loading scene. There, `FurnaceLoadingController` runs `SceneManager.LoadSceneAsync` with activation held. It publishes real progress on `FurnaceLoadingEventBus`, fails after a stall timeout or for a scene missing from the build, and offers Retry or Main Menu/Quit. `FurnaceLoadingView` draws the bar, which may lag real progress but never leads it.
+
+In the main menu, buttons and sliders call behavior methods through persistent UnityEvents saved in the scene, so the Presentation assembly never references Behaviors. `FurnaceMainMenuController` starts a shift or quits. `FurnaceSettingsController` validates values through the Domain `FurnaceSettings` type, persists them through `IFurnaceSettingsRepository` (PlayerPrefs implementation), and publishes `FurnaceSettingsSnapshot` on `FurnaceMenuEventBus`. `FurnaceSettingsView` and `FurnaceMenuAudio` listen to that bus. `FurnaceMenuScreens` handles panel switching and focus as view-only state. In Day 1, Esc or gamepad Start goes through `FurnaceReturnToMenuController`. During a shift it raises `RequestLeave`: `FurnaceRhythmController` pauses and the presenter's `FurnaceLeaveConfirmPanel` asks LEAVE THE FORGE? RESUME (or Esc again) raises `CancelLeave`; only a confirmed `ReturnToMenu` loads the menu through the same loader. On the results screen Esc leaves at once, since nothing can be lost. The controller sits under `--- Managers ---` and does not touch the shift. In the editor, `FurnacePlayFromBootScene` makes Play always start at the loading scene, whichever scene is open; turn it off from **Furnace Rhythm > Play From Loading Screen** to play the open scene directly.
+
 ## Current gameplay folders
 
 ```text
 Assets/
 ├── _Project/
 │   ├── Art/
+│   │   ├── Gameplay/
+│   │   └── UI/
+│   ├── Audio/
 │   ├── Behaviors/
 │   ├── Config/
 │   ├── Domain/
@@ -44,16 +58,17 @@ This is the main home for the game's separated systems, matching the folder plan
 
 | Folder | What belongs here | Current contents |
 |---|---|---|
-| `Domain/` | Unity-independent game rules and state | `FurnaceShift`, settings, snapshots, state, and timing grades. Its assembly has **No Engine References** enabled. |
-| `Behaviors/` | Thin Unity controllers, lifecycle, and input | `FurnaceRhythmController`; reads Space/left-click and forwards time and actions to the domain. |
-| `Events/` | Data and messages between systems | Snapshot and grade/run-state data plus `FurnaceRhythmEventBus`. The current bus uses a C# event, which is allowed by R-3.7. |
-| `Presentation/` | HUD, visuals, and display-only behavior | `FurnaceRhythmPresenter` builds and updates the HUD from event snapshots; `FurnaceRhythmPalette` holds presentation colors. |
-| `Config/` | Tunable data assets | `FurnaceRhythmTuning` ScriptableObject and its configured asset, including timing values and the billet sprite reference. |
-| `Art/` | Imported game art and its asset record/import settings | `hot_billet_anvil_concept.png`, `ASSETS.md`, and `hot_billet_sprite.preset`. |
-| `Scenes/` | Scene composition and serialized references | `FurnaceRhythmDay1.unity`, the scene created by the Day 1 builder and first in Build Settings. |
+| `Domain/` | Unity-independent game rules and state | `FurnaceShift`, settings, snapshots, state, and timing grades; `FurnaceTargetRange` (optional moving target: each beat draws its target from a seeded range measured along the sweep may reverse the sweep to run right to left, and can drift while the marker moves, being judged where it is at the press; it can also bounce, so the marker sweeps back for a second pass (`MarkerReturning`, `Bounces`); the snapshot gives the on-screen `TargetCenter`, `TravelTarget`, and `MarkerPosition`); `FurnaceAdaptiveDifficulty` (optional: after each workpiece, (Perfect - 2 x Miss) / 3 moves a skill level that shrinks or widens both windows and speeds or slows the sweep; points per hit are unchanged); `FurnaceSettings` (validated player options) and `IFurnaceSettingsRepository`. Its assembly has **No Engine References** enabled. |
+| `Behaviors/` | Thin Unity controllers, lifecycle, and input | `FurnaceRhythmController`; reads Space/left-click and forwards time and actions to the domain. Front end: `FurnaceSceneLoader`, `FurnaceLoadingController`, `FurnaceMainMenuController`, `FurnaceSettingsController`, `FurnacePlayerPrefsSettingsRepository`, `FurnaceApplication`, and `FurnaceReturnToMenuController` (Esc from Day 1 back to the menu). |
+| `Events/` | Data and messages between systems | Snapshot and grade/run-state data plus `FurnaceRhythmEventBus`, which also carries `FurnaceRhythmCommand` (Replay, ReturnToMenu) from the results screen to the controllers; front-end `FurnaceLoadingEventBus` and `FurnaceMenuEventBus` with their snapshot and cue types. The buses use C# events, which R-3.7 allows. |
+| `Presentation/` | HUD, visuals, and display-only behavior | `FurnaceRhythmPresenter` orchestrates the gameplay views from event snapshots; `FurnaceRhythmPalette` holds presentation colors. `Gameplay/` holds the views it ticks: `FurnaceHudBar` (score, workpieces, combo), `FurnacePhaseRail`, `FurnaceTimingTrack`, `FurnaceForgeStage` (billet, hammer, steam, sparks), `FurnaceJudgmentPopup`, `FurnaceShiftResultsPanel`, pooled `FurnaceUiParticles`, and the `FurnaceUi` helpers. `Menu/` holds the front-end views, button feedback, panel transitions, and ambient effects (embers, sparks, glow, float). |
+| `Audio/` | Sound reacting to events | `FurnaceMenuAudio` plays UI cues and furnace ambience from `FurnaceMenuEventBus` and applies volume settings; `FurnaceSynthesizedClips` generates placeholder clips. `FurnaceGameplayAudio` voices the shift from snapshots (approach tick, phase action, grade accent, workpiece and shift cues) with optional assigned clips and `FurnaceGameplayClips` placeholders. |
+| `Config/` | Tunable data assets | `FurnaceRhythmTuning` ScriptableObject and its configured asset, including timing values, the moving-target range, and the billet sprite reference; `FurnaceRhythmArt` holds the gameplay stage and icon sprites. |
+| `Art/` | Imported game art and its asset record/import settings | `hot_billet_anvil_concept.png`, `ASSETS.md`, and `hot_billet_sprite.preset`. `Gameplay/` holds the stage sprites cut from the concept and the phase icons; `UI/` holds generated menu sprites and TMP title materials, imported with their own settings (the billet preset is not applied there). |
+| `Scenes/` | Scene composition and serialized references | `FurnaceRhythmLoading.unity` (entry point), `FurnaceRhythmMainMenu.unity`, and `FurnaceRhythmDay1.unity`, in that Build Settings order. |
 | `Tests/` | Edit Mode tests for pure domain behavior | `FurnaceShiftTests.cs`; the assembly references the Domain assembly. |
 
-The `Economy/`, `Combat/`, nested art-category, and `Art/Atlases/` subfolders shown in `RULES.md` are organizational options for future growth; they are not present because the current prototype is small and has no such systems yet. There is currently no `Assets/_Project/Audio/` folder or audio system.
+The `Economy/`, `Combat/`, nested art-category, and `Art/Atlases/` subfolders shown in `RULES.md` are organizational options for future growth; they are not present because the current prototype is small and has no such systems yet. `Audio/` holds front-end and gameplay sound; there is no AudioMixer yet (R-6.3), so volume is applied per source and through `AudioListener.volume`.
 
 ### `Assets/FurnaceRhythm/`
 
@@ -62,7 +77,7 @@ This is a second game-specific tree that currently contains composition and Unit
 | Folder | Current role |
 |---|---|
 | `Runtime/` | `FurnaceRhythmGame`, the composition-root `MonoBehaviour` that creates/configures the controller and presenter, plus a runtime palette definition. |
-| `Editor/` | `FurnaceRhythmDayOneSceneBuilder` creates the playable scene, tuning asset, and sprite preset; `FurnaceRhythmSpriteImportPostprocessor` applies art import settings. Editor-only assembly. |
+| `Editor/` | `FurnaceRhythmDayOneSceneBuilder` creates the playable scene, tuning asset, and sprite preset; `FurnaceRhythmFrontEndSceneBuilder` (with `FurnaceMenuArtGenerator` and `FurnaceMenuUiFactory`) creates the loading and main menu scenes and their UI art; `FurnaceRhythmSpriteImportPostprocessor` applies art import settings. Editor-only assembly. |
 | `Scenes/` | A second copy of `FurnaceRhythmDay1.unity`. |
 
 The builder writes the canonical Day 1 scene to `Assets/_Project/Scenes/FurnaceRhythmDay1.unity` and puts it first in Build Settings. The separate `Assets/FurnaceRhythm/Scenes/FurnaceRhythmDay1.unity` is also currently enabled in Build Settings, as is `Assets/Scenes/SampleScene.unity`. Keep this duplication in mind when changing scenes; new gameplay scenes belong in `Assets/_Project/Scenes/` under R-7.1.
@@ -90,7 +105,9 @@ FurnaceRhythm.Runtime (composition root)
  └── FurnaceRhythm.Presentation ──> FurnaceRhythm.Events
                                   └─> FurnaceRhythm.Config
 
-FurnaceRhythm.Editor ──> Runtime, Config, Presentation, Unity Editor APIs
+FurnaceRhythm.Audio ──> FurnaceRhythm.Events
+
+FurnaceRhythm.Editor ──> Runtime, Config, Presentation, Behaviors, Events, Audio, Unity Editor APIs
 FurnaceRhythm.Tests  ──> Domain (Edit Mode)
 ```
 
@@ -127,6 +144,6 @@ These describe the existing layout; they do not change the project by themselves
 1. There are two Day 1 scene assets and a template `SampleScene`, all enabled in Build Settings. The scene builder treats the `_Project/Scenes` copy as canonical.
 2. The composition root and Editor tooling live under `Assets/FurnaceRhythm/`, while the domain, controller, presentation, config, art, and tests live under `Assets/_Project/`.
 3. Palette code exists in both `Assets/FurnaceRhythm/Runtime/` and `Assets/_Project/Presentation/`.
-4. The rules describe future Audio and art-category folders that do not exist yet; add them only when those concerns are introduced.
+4. The rules describe future art-category folders that do not exist yet; add them only when those concerns are introduced. Gameplay has no sound yet.
 
 When moving or consolidating Unity assets, do so through the Unity Project window so references and `.meta` GUIDs stay intact, as required by R-10.1.

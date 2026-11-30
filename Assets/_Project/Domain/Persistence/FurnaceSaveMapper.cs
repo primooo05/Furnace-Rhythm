@@ -1,0 +1,252 @@
+using System;
+using System.Collections.Generic;
+
+namespace FurnaceRhythm.Domain
+{
+    /// <summary>
+    /// Converts between <see cref="FurnacePlayerAccount"/> and its save document. Loading treats the document as
+    /// untrusted: bad fields are repaired or dropped and reported, characters are never silently discarded when
+    /// they can be kept, and a document from a newer build is refused rather than downgraded.
+    /// </summary>
+    public static class FurnaceSaveMapper
+    {
+        /// <summary>The save format this build writes.</summary>
+        public const int CurrentVersion = 1;
+        /// <summary>Race ID used when a saved race ID is malformed.</summary>
+        public const string UnknownRaceId = "unknown";
+
+        /// <summary>Builds the save document for an account.</summary>
+        /// <param name="account">The account.</param>
+        /// <returns>A new document.</returns>
+        /// <exception cref="ArgumentNullException">The account is null.</exception>
+        public static FurnaceSaveDocument ToDocument(FurnacePlayerAccount account)
+        {
+            if (account == null)
+                throw new ArgumentNullException(nameof(account));
+
+            FurnaceSaveDocument document = new FurnaceSaveDocument
+            {
+                Version = CurrentVersion,
+                ActiveCharacterId = account.ActiveCharacterId,
+                HasPending = account.PendingAwakening != null,
+                Pending = new FurnacePendingRecord(),
+                Slots = new FurnaceSlotRecord[account.Slots.Count],
+                Characters = new FurnaceCharacterRecord[account.Characters.Count],
+            };
+
+            if (account.PendingAwakening != null)
+            {
+                document.Pending.RaceId = account.PendingAwakening.RaceId;
+                document.Pending.RolledUtcTicks = account.PendingAwakening.RolledUtcTicks;
+                document.Pending.RevealCount = account.PendingAwakening.RevealCount;
+            }
+
+            for (int index = 0; index < account.Slots.Count; index++)
+            {
+                FurnaceCharacterSlot slot = account.Slots[index];
+                document.Slots[index] = new FurnaceSlotRecord { Index = slot.Index, Unlocked = slot.IsUnlocked, CharacterId = slot.CharacterId };
+            }
+
+            for (int index = 0; index < account.Characters.Count; index++)
+            {
+                FurnaceCharacter character = account.Characters[index];
+                FurnaceCharacterStats stats = character.Stats;
+                document.Characters[index] = new FurnaceCharacterRecord
+                {
+                    Id = character.Id,
+                    Name = character.Name,
+                    RaceId = character.RaceId,
+                    CreatedUtcTicks = character.CreatedUtcTicks,
+                    WeaponId = character.EquippedWeaponId,
+                    HammerId = character.EquippedHammerId,
+                    Stats = new FurnaceStatsRecord
+                    {
+                        Sessions = stats.TotalSessions,
+                        WeaponsForged = stats.TotalWeaponsForged,
+                        Workpieces = stats.TotalWorkpieces,
+                        HighestQuality = (int)stats.HighestQuality,
+                        BestScore = stats.BestShiftScore,
+                        HighestCombo = stats.HighestCombo,
+                    },
+                    Inventory = ToRecords(character.Inventory.Items),
+                    Counters = ToRecords(stats.Counters),
+                };
+            }
+
+            return document;
+        }
+
+        /// <summary>Rebuilds an account from an untrusted document.</summary>
+        /// <param name="document">The document read from storage.</param>
+        /// <param name="warnings">Problems that were repaired, for logging. Empty when the document was clean.</param>
+        /// <returns>The account.</returns>
+        /// <exception cref="ArgumentNullException">The document is null.</exception>
+        /// <exception cref="FormatException">The document is from a newer build, or has an invalid version.</exception>
+        public static FurnacePlayerAccount FromDocument(FurnaceSaveDocument document, out IReadOnlyList<string> warnings)
+        {
+            if (document == null)
+                throw new ArgumentNullException(nameof(document));
+            if (document.Version < 1 || document.Version > CurrentVersion)
+                throw new FormatException("Save version " + document.Version + " is not supported by this build.");
+
+            List<string> problems = new List<string>();
+            warnings = problems;
+
+            // Characters first: slots may only point at characters that survived validation.
+            List<FurnaceCharacter> characters = new List<FurnaceCharacter>();
+            HashSet<string> characterIds = new HashSet<string>(StringComparer.Ordinal);
+            FurnaceCharacterRecord[] records = document.Characters ?? new FurnaceCharacterRecord[0];
+            foreach (FurnaceCharacterRecord record in records)
+            {
+                FurnaceCharacter character = RestoreCharacter(record, problems);
+                if (character == null)
+                    continue;
+                if (!characterIds.Add(character.Id))
+                {
+                    problems.Add("Dropped a duplicate character ID.");
+                    continue;
+                }
+
+                characters.Add(character);
+                if (characters.Count >= FurnaceSlotRules.MaxCapacity)
+                    break;
+            }
+
+            List<FurnaceCharacterSlot> slots = new List<FurnaceCharacterSlot>();
+            HashSet<string> placed = new HashSet<string>(StringComparer.Ordinal);
+            FurnaceSlotRecord[] slotRecords = document.Slots ?? new FurnaceSlotRecord[0];
+            for (int index = 0; index < slotRecords.Length && index < FurnaceSlotRules.MaxCapacity; index++)
+            {
+                FurnaceSlotRecord record = slotRecords[index];
+                bool unlocked = record != null && record.Unlocked;
+                string occupant = record != null ? record.CharacterId ?? string.Empty : string.Empty;
+                if (occupant.Length > 0 && (!characterIds.Contains(occupant) || placed.Contains(occupant)))
+                {
+                    problems.Add("Cleared a slot that pointed at a missing or repeated character.");
+                    occupant = string.Empty;
+                }
+
+                if (occupant.Length > 0)
+                {
+                    placed.Add(occupant);
+                    // A slot holding a character is owned, whatever the unlocked flag says.
+                    unlocked = true;
+                }
+
+                // Slot definitions come from configuration (ApplyRules); default to a purchase slot until then.
+                FurnaceSlotDefinition definition = index == 0
+                    ? new FurnaceSlotDefinition(FurnaceSlotUnlock.Default, 0)
+                    : new FurnaceSlotDefinition(FurnaceSlotUnlock.Purchase, 0);
+                slots.Add(new FurnaceCharacterSlot(index, unlocked || index == 0, occupant, definition));
+            }
+
+            if (slots.Count == 0)
+                slots.Add(new FurnaceCharacterSlot(0, true, string.Empty, new FurnaceSlotDefinition(FurnaceSlotUnlock.Default, 0)));
+
+            // Characters with no slot are kept: put them in a free slot, adding owned slots if needed.
+            foreach (FurnaceCharacter character in characters)
+            {
+                if (placed.Contains(character.Id))
+                    continue;
+
+                problems.Add("Re-seated a character that had no slot.");
+                FurnaceCharacterSlot free = null;
+                foreach (FurnaceCharacterSlot slot in slots)
+                {
+                    if (!slot.IsOccupied)
+                    {
+                        free = slot;
+                        break;
+                    }
+                }
+
+                if (free == null)
+                {
+                    free = new FurnaceCharacterSlot(slots.Count, true, string.Empty, new FurnaceSlotDefinition(FurnaceSlotUnlock.Purchase, 0));
+                    slots.Add(free);
+                }
+
+                free.IsUnlocked = true;
+                free.CharacterId = character.Id;
+                placed.Add(character.Id);
+            }
+
+            string active = document.ActiveCharacterId ?? string.Empty;
+            if (!characterIds.Contains(active))
+            {
+                if (active.Length > 0)
+                    problems.Add("The active character was missing; selected the first character instead.");
+                active = characters.Count > 0 ? characters[0].Id : string.Empty;
+            }
+
+            FurnacePendingAwakening pending = null;
+            if (document.HasPending && document.Pending != null)
+            {
+                if (FurnaceRaceDefinition.IsValidId(document.Pending.RaceId))
+                    pending = new FurnacePendingAwakening(document.Pending.RaceId, Math.Max(0L, document.Pending.RolledUtcTicks),
+                        document.Pending.RevealCount);
+                else
+                    problems.Add("Discarded a pending awakening with an invalid race.");
+            }
+
+            return FurnacePlayerAccount.Restore(slots, characters, active, pending);
+        }
+
+        private static FurnaceCharacter RestoreCharacter(FurnaceCharacterRecord record, List<string> problems)
+        {
+            if (record == null || !FurnaceCharacter.IsValidCharacterId(record.Id))
+            {
+                problems.Add("Dropped a character with no valid ID.");
+                return null;
+            }
+
+            string raceId = record.RaceId;
+            if (!FurnaceRaceDefinition.IsValidId(raceId))
+            {
+                problems.Add("A character had an invalid race ID; it was kept as an unknown race.");
+                raceId = UnknownRaceId;
+            }
+
+            FurnaceStatsRecord saved = record.Stats ?? new FurnaceStatsRecord();
+            FurnaceCharacterStats stats = FurnaceCharacterStats.Restore(saved.Sessions, saved.WeaponsForged, saved.Workpieces,
+                saved.HighestQuality, saved.BestScore, saved.HighestCombo, FromRecords(record.Counters));
+
+            FurnaceInventory inventory = new FurnaceInventory();
+            foreach (KeyValuePair<string, long> item in FromRecords(record.Inventory))
+            {
+                if (FurnaceRaceDefinition.IsValidId(item.Key) && item.Value > 0 && inventory.Items.Count < FurnaceInventory.MaxDistinctItems)
+                    inventory.Add(item.Key, item.Value);
+                else
+                    problems.Add("Dropped an invalid inventory entry.");
+            }
+
+            FurnaceCharacter character = new FurnaceCharacter(record.Id, record.Name, raceId, Math.Max(0L, record.CreatedUtcTicks), stats, inventory);
+            character.EquipWeapon(FurnaceRaceDefinition.IsValidId(record.WeaponId) ? record.WeaponId : string.Empty);
+            character.EquipHammer(FurnaceRaceDefinition.IsValidId(record.HammerId) ? record.HammerId : string.Empty);
+            return character;
+        }
+
+        private static FurnaceCountRecord[] ToRecords(IReadOnlyDictionary<string, long> values)
+        {
+            FurnaceCountRecord[] records = new FurnaceCountRecord[values.Count];
+            int index = 0;
+            foreach (KeyValuePair<string, long> pair in values)
+                records[index++] = new FurnaceCountRecord { Key = pair.Key, Count = pair.Value };
+            return records;
+        }
+
+        private static IEnumerable<KeyValuePair<string, long>> FromRecords(FurnaceCountRecord[] records)
+        {
+            if (records == null)
+                yield break;
+
+            HashSet<string> seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (FurnaceCountRecord record in records)
+            {
+                if (record == null || record.Key == null || !seen.Add(record.Key))
+                    continue;
+                yield return new KeyValuePair<string, long>(record.Key, record.Count);
+            }
+        }
+    }
+}

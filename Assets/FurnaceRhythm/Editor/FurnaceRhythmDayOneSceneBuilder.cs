@@ -1,12 +1,15 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using System.IO;
+using FurnaceRhythm.Audio;
 using FurnaceRhythm.Config;
 using FurnaceRhythm.Presentation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEditor.Presets;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 
 namespace FurnaceRhythm.EditorTools
@@ -63,13 +66,20 @@ namespace FurnaceRhythm.EditorTools
             EditorUtility.SetDirty(tuning);
             AssetDatabase.SaveAssets();
 
+            FurnaceMenuArt menuArt = FurnaceMenuArtGenerator.EnsureArt();
+            if (menuArt == null)
+                return;
+            FurnaceRhythmArt gameplayArt = FurnaceGameplayArtGenerator.EnsureArt(menuArt);
+            if (gameplayArt == null)
+                return;
+
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             GameObject managerGroup = new GameObject("--- Managers ---");
             GameObject environmentGroup = new GameObject("Environment");
             new GameObject("Characters");
             GameObject uiGroup = new GameObject("UI");
 
-            GameObject cameraObject = new GameObject("Furnace Rhythm Camera", typeof(Camera));
+            GameObject cameraObject = new GameObject("Furnace Rhythm Camera", typeof(Camera), typeof(AudioListener));
             cameraObject.transform.SetParent(environmentGroup.transform, false);
             Camera camera = cameraObject.GetComponent<Camera>();
             cameraObject.tag = "MainCamera";
@@ -77,6 +87,17 @@ namespace FurnaceRhythm.EditorTools
             camera.orthographicSize = 5f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = FurnaceRhythmPalette.MidnightIndustrial;
+            cameraObject.transform.position = new Vector3(0f, 0f, -10f);
+
+            GameObject eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            eventSystem.transform.SetParent(managerGroup.transform, false);
+            eventSystem.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
+
+            GameObject audioObject = new GameObject("Gameplay Audio");
+            audioObject.transform.SetParent(managerGroup.transform, false);
+            audioObject.AddComponent<FurnaceGameplayAudio>();
+
+            FurnaceGameplayBackdropBuilder.Build(uiGroup.transform, menuArt);
 
             GameObject gameObject = new GameObject("Furnace Rhythm Day 1");
             gameObject.transform.SetParent(managerGroup.transform, false);
@@ -89,8 +110,10 @@ namespace FurnaceRhythm.EditorTools
             }
 
             game.SetTuning(sceneTuning);
+            game.SetArt(AssetDatabase.LoadAssetAtPath<FurnaceRhythmArt>("Assets/_Project/Config/FurnaceRhythmArt.asset"));
             game.SetPresentationParent(uiGroup.transform);
             EditorUtility.SetDirty(game);
+            FurnaceRhythmFrontEndSceneBuilder.AddReturnToMenu(managerGroup.transform);
 
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene, _scenePath))
@@ -231,6 +254,13 @@ namespace FurnaceRhythm.EditorTools
 
         private static void AddSceneToBuildSettings(string path)
         {
+            // Once the front-end exists, the loading scene must stay the entry point; let its builder order everything.
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(FurnaceRhythmFrontEndSceneBuilder.LoadingScenePath) != null)
+            {
+                FurnaceRhythmFrontEndSceneBuilder.ConfigureBuildSettings();
+                return;
+            }
+
             List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
             for (int index = scenes.Count - 1; index >= 0; index--)
             {

@@ -31,6 +31,10 @@ namespace FurnaceRhythm.Events
         /// <param name="targetCenter">Normalized center of the target band.</param>
         /// <param name="perfectWindow">Half-width of the Perfect band.</param>
         /// <param name="goodWindow">Half-width of the Good band.</param>
+        /// <param name="skillLevel">Adaptive skill level from -1 (eased) to 1 (hardest).</param>
+        /// <param name="markerReversed">True when the beat sweeps right to left; the target center is on-screen either way.</param>
+        /// <param name="markerReturning">True after the marker has bounced and is sweeping back.</param>
+        /// <param name="bounces">How many times the marker bounces this beat.</param>
         /// <exception cref="ArgumentOutOfRangeException">An index, counter, grade, or timing value is invalid.</exception>
         public FurnaceRhythmSnapshot(
             FurnaceRhythmRunState state,
@@ -57,7 +61,11 @@ namespace FurnaceRhythm.Events
             string shiftRank,
             float targetCenter,
             float perfectWindow,
-            float goodWindow)
+            float goodWindow,
+            float skillLevel = 0f,
+            bool markerReversed = false,
+            bool markerReturning = false,
+            int bounces = 0)
         {
             if (!Enum.IsDefined(typeof(FurnaceRhythmRunState), state))
                 throw new ArgumentOutOfRangeException(nameof(state));
@@ -106,6 +114,10 @@ namespace FurnaceRhythm.Events
             TargetCenter = targetCenter;
             PerfectWindow = perfectWindow;
             GoodWindow = goodWindow;
+            MarkerReversed = markerReversed;
+            MarkerReturning = markerReturning;
+            Bounces = bounces < 0 ? 0 : bounces;
+            SkillLevel = IsFinite(skillLevel) ? Math.Max(-1f, Math.Min(1f, skillLevel)) : 0f;
         }
 
         private static bool IsFinite(float value)
@@ -163,6 +175,20 @@ namespace FurnaceRhythm.Events
         public float PerfectWindow { get; }
         /// <summary>Gets the Good window half-width.</summary>
         public float GoodWindow { get; }
+        /// <summary>Gets the adaptive skill level from -1 (eased) to 1 (hardest).</summary>
+        public float SkillLevel { get; }
+        /// <summary>Gets whether the beat sweeps right to left.</summary>
+        public bool MarkerReversed { get; }
+        /// <summary>Gets whether the marker has bounced and is sweeping back.</summary>
+        public bool MarkerReturning { get; }
+        /// <summary>Gets how many times the marker bounces this beat.</summary>
+        public int Bounces { get; }
+        /// <summary>Gets the marker's on-screen heading: 1 to the right, -1 to the left.</summary>
+        public float MarkerHeading => MarkerReversed != MarkerReturning ? -1f : 1f;
+        /// <summary>Gets the target measured along the sweep, comparable with <see cref="Progress"/>.</summary>
+        public float TravelTarget => MarkerReversed ? 1f - TargetCenter : TargetCenter;
+        /// <summary>Gets the marker's on-screen position (0 is the left end).</summary>
+        public float MarkerPosition => MarkerReversed ? 1f - Progress : Progress;
     }
 
 }

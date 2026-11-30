@@ -2,9 +2,16 @@
   "name": "FurnaceRhythm.Editor",
   "rootNamespace": "FurnaceRhythm.EditorTools",
   "references": [
+    "FurnaceRhythm.Audio",
+    "FurnaceRhythm.Behaviors",
     "FurnaceRhythm.Config",
+    "FurnaceRhythm.Domain",
+    "FurnaceRhythm.Events",
     "FurnaceRhythm.Presentation",
-    "FurnaceRhythm.Runtime"
+    "FurnaceRhythm.Runtime",
+    "Unity.InputSystem",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
   ],
   "includePlatforms": [
     "Editor"

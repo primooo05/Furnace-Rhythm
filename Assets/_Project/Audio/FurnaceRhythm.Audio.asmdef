@@ -1,0 +1,16 @@
+{
+  "name": "FurnaceRhythm.Audio",
+  "rootNamespace": "FurnaceRhythm.Audio",
+  "references": [
+    "FurnaceRhythm.Events"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

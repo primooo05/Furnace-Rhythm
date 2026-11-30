@@ -28,7 +28,15 @@ namespace FurnaceRhythm.Domain
             int orderMiss,
             string orderQuality,
             string shiftRank,
-            FurnaceShiftSettings settings)
+            FurnaceShiftSettings settings,
+            float targetCenter,
+            float beatDurationSeconds,
+            float perfectWindow,
+            float goodWindow,
+            float skillLevel,
+            bool markerReversed,
+            bool markerReturning,
+            int bounces)
         {
             State = state;
             PhaseIndex = phaseIndex;
@@ -53,6 +61,14 @@ namespace FurnaceRhythm.Domain
             OrderQuality = orderQuality;
             ShiftRank = shiftRank;
             Settings = settings;
+            TargetCenter = targetCenter;
+            BeatDurationSeconds = beatDurationSeconds;
+            PerfectWindow = perfectWindow;
+            GoodWindow = goodWindow;
+            SkillLevel = skillLevel;
+            MarkerReversed = markerReversed;
+            MarkerReturning = markerReturning;
+            Bounces = bounces;
         }
 
         /// <summary>Gets the current shift state.</summary>
@@ -61,7 +77,27 @@ namespace FurnaceRhythm.Domain
         public int PhaseIndex { get; }
         /// <summary>Gets the zero-based workpiece index.</summary>
         public int OrderIndex { get; }
-        /// <summary>Gets the current marker progress from zero to one.</summary>
+        /// <summary>Gets the on-screen target center for the current beat (0 is the left end); it equals the settings value unless the target moves.</summary>
+        public float TargetCenter { get; }
+        /// <summary>Gets whether the current beat sweeps right to left.</summary>
+        public bool MarkerReversed { get; }
+        /// <summary>Gets whether the marker has bounced and is sweeping back toward where it started.</summary>
+        public bool MarkerReturning { get; }
+        /// <summary>Gets how many times the marker bounces this beat (0 or 1); each bounce is another pass at the target.</summary>
+        public int Bounces { get; }
+        /// <summary>Gets the target measured along the sweep, the value <see cref="Progress"/> must reach for a Perfect.</summary>
+        public float TravelTarget => MarkerReversed ? 1f - TargetCenter : TargetCenter;
+        /// <summary>Gets the marker's on-screen position (0 is the left end).</summary>
+        public float MarkerPosition => MarkerReversed ? 1f - Progress : Progress;
+        /// <summary>Gets the current sweep duration; it differs from the settings only when difficulty adapts.</summary>
+        public float BeatDurationSeconds { get; }
+        /// <summary>Gets the current Perfect half-width.</summary>
+        public float PerfectWindow { get; }
+        /// <summary>Gets the current Good half-width.</summary>
+        public float GoodWindow { get; }
+        /// <summary>Gets the adaptive skill level from -1 (eased) to 1 (hardest); zero when difficulty does not adapt.</summary>
+        public float SkillLevel { get; }
+        /// <summary>Gets the marker's position along the sweep from zero (where it started) to one; it runs back down after a bounce.</summary>
         public float Progress { get; }
         /// <summary>Gets the total score for the shift.</summary>
         public int Score { get; }

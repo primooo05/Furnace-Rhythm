@@ -11,10 +11,14 @@ namespace FurnaceRhythm.EditorTools
     {
         private const string _artFolder = "Assets/_Project/Art/";
         private const string _presetPath = _artFolder + "hot_billet_sprite.preset";
+        // Generated UI sprites need 9-slice borders and repeat wrapping, which the painted-sprite
+        // preset would overwrite; the front-end builder sets their import settings explicitly.
+        private const string _uiArtFolder = _artFolder + "UI/";
 
         private void OnPreprocessTexture()
         {
-            if (!assetPath.StartsWith(_artFolder, StringComparison.OrdinalIgnoreCase))
+            if (!assetPath.StartsWith(_artFolder, StringComparison.OrdinalIgnoreCase) ||
+                assetPath.StartsWith(_uiArtFolder, StringComparison.OrdinalIgnoreCase))
                 return;
 
             Preset preset = AssetDatabase.LoadAssetAtPath<Preset>(_presetPath);

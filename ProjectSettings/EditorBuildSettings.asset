@@ -6,6 +6,12 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Project/Scenes/FurnaceRhythmLoading.unity
+    guid: fd56504f6eeb35d4da55558a065d3dde
+  - enabled: 1
+    path: Assets/_Project/Scenes/FurnaceRhythmMainMenu.unity
+    guid: 052ecd0f8714fb447ba535f6eca5ab8d
+  - enabled: 1
     path: Assets/_Project/Scenes/FurnaceRhythmDay1.unity
     guid: 1bd49aee933b5c14da09ca223d524ff7
   - enabled: 1

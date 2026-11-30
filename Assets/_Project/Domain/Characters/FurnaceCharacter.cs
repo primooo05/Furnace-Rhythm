@@ -1,0 +1,111 @@
+using System;
+
+namespace FurnaceRhythm.Domain
+{
+    /// <summary>
+    /// One smith. Everything that belongs to a character (race, equipment, inventory, stats) lives here,
+    /// so switching the active character can never mix two characters' data.
+    /// </summary>
+    public sealed class FurnaceCharacter
+    {
+        /// <summary>Hammer every new character starts with.</summary>
+        public const string StarterHammerId = "hammer_apprentice";
+
+        /// <summary>Creates a character.</summary>
+        /// <param name="id">Stable unique ID (a GUID string), 8 to 64 characters of letters, digits or '-'.</param>
+        /// <param name="name">Display name; cleaned by <see cref="FurnaceCharacterName.Sanitize"/>.</param>
+        /// <param name="raceId">The race this character awakened as.</param>
+        /// <param name="createdUtcTicks">Creation time as UTC ticks; not negative.</param>
+        /// <param name="stats">Existing stats, or null for new stats.</param>
+        /// <param name="inventory">Existing inventory, or null for an empty one.</param>
+        /// <exception cref="ArgumentException">The ID or race ID is invalid.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The creation time is negative.</exception>
+        public FurnaceCharacter(string id, string name, string raceId, long createdUtcTicks, FurnaceCharacterStats stats = null,
+            FurnaceInventory inventory = null)
+        {
+            if (!IsValidCharacterId(id))
+                throw new ArgumentException("A character ID must be 8-64 letters, digits or '-'.", nameof(id));
+            if (!FurnaceRaceDefinition.IsValidId(raceId))
+                throw new ArgumentException("The race ID is invalid.", nameof(raceId));
+            if (createdUtcTicks < 0)
+                throw new ArgumentOutOfRangeException(nameof(createdUtcTicks));
+
+            Id = id;
+            Name = FurnaceCharacterName.Sanitize(name);
+            RaceId = raceId;
+            CreatedUtcTicks = createdUtcTicks;
+            Stats = stats ?? new FurnaceCharacterStats();
+            Inventory = inventory ?? new FurnaceInventory();
+            EquippedWeaponId = string.Empty;
+            EquippedHammerId = StarterHammerId;
+        }
+
+        /// <summary>Gets the stable unique ID.</summary>
+        public string Id { get; }
+        /// <summary>Gets the display name.</summary>
+        public string Name { get; private set; }
+        /// <summary>Gets the race ID. Races cannot be rerolled in this build.</summary>
+        public string RaceId { get; }
+        /// <summary>Gets the creation time as UTC ticks.</summary>
+        public long CreatedUtcTicks { get; }
+        /// <summary>Gets the equipped weapon's item ID, or empty when none.</summary>
+        public string EquippedWeaponId { get; private set; }
+        /// <summary>Gets the equipped hammer's item ID, or empty when none.</summary>
+        public string EquippedHammerId { get; private set; }
+        /// <summary>Gets lifetime stats.</summary>
+        public FurnaceCharacterStats Stats { get; }
+        /// <summary>Gets owned items.</summary>
+        public FurnaceInventory Inventory { get; }
+
+        /// <summary>Renames the character.</summary>
+        /// <param name="name">Untrusted name; cleaned before use.</param>
+        public void Rename(string name)
+        {
+            Name = FurnaceCharacterName.Sanitize(name);
+        }
+
+        /// <summary>Equips a weapon by item ID.</summary>
+        /// <param name="itemId">Item ID, or null/empty to unequip.</param>
+        /// <exception cref="ArgumentException">The ID is not a valid item ID.</exception>
+        public void EquipWeapon(string itemId)
+        {
+            EquippedWeaponId = ValidateItem(itemId);
+        }
+
+        /// <summary>Equips a hammer by item ID.</summary>
+        /// <param name="itemId">Item ID, or null/empty to unequip.</param>
+        /// <exception cref="ArgumentException">The ID is not a valid item ID.</exception>
+        public void EquipHammer(string itemId)
+        {
+            EquippedHammerId = ValidateItem(itemId);
+        }
+
+        /// <summary>Checks a character ID's format.</summary>
+        /// <param name="id">Candidate ID.</param>
+        /// <returns>True for 8 to 64 letters, digits or '-'.</returns>
+        public static bool IsValidCharacterId(string id)
+        {
+            if (string.IsNullOrEmpty(id) || id.Length < 8 || id.Length > 64)
+                return false;
+
+            foreach (char character in id)
+            {
+                bool ok = (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
+                          (character >= '0' && character <= '9') || character == '-';
+                if (!ok)
+                    return false;
+            }
+
+            return true;
+        }
+
+        private static string ValidateItem(string itemId)
+        {
+            if (string.IsNullOrEmpty(itemId))
+                return string.Empty;
+            if (!FurnaceRaceDefinition.IsValidId(itemId))
+                throw new ArgumentException("An item ID must be 1-32 lowercase letters, digits, '_' or '-'.", nameof(itemId));
+            return itemId;
+        }
+    }
+}

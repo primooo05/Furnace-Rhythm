@@ -185,7 +185,7 @@ public sealed class Wallet
 
 - **R-7.1** Scenes **compose** objects and assign references. They contain no logic.
 - **R-7.2** Use empty GameObjects as organizers in the hierarchy: `--- Managers ---`, `Environment`, `Characters`, `UI`.
-- **R-7.3** If runtime scene loading is introduced, route it through a single scene-loader class. The current one-scene prototype does not load scenes at runtime; choose and document the loader design before adding runtime scene transitions.
+- **R-7.3** Route every runtime scene change through `FurnaceSceneLoader` (`Behaviors/`). It opens the loading scene, which performs the real asynchronous load of the requested target, ignores repeated requests while a transition is running, and reports failures instead of hanging.
 - **R-7.4** Two people should not edit the same scene at the same time. Split content into prefabs and additive scenes to reduce conflicts.
 
 ---
@@ -245,7 +245,7 @@ Reviewers should reject a PR if any of these fail:
 |---|---|---|
 | Pixels Per Unit value | Team | Confirmed: 100 PPU for the painted sprite preset |
 | Art style filter mode (Bilinear or Point) | Team | Confirmed: Bilinear for the painted concept art |
-| Scene loader design | Team | Deferred until runtime scene transitions are needed; no scene is loaded at runtime in the one-scene prototype |
+| Scene loader design | Team | Confirmed: `FurnaceSceneLoader` routes every transition through the loading scene (Loading → Main Menu → Day 1) |
 | Unity version and render pipeline (2D URP or built-in) | Team | Confirmed: Unity 6000.6.7f1 with URP 17.6.0 |
 | Dependency injection (manual wiring vs. a framework) | Team | Confirmed: manual wiring in the scene composition root |
 

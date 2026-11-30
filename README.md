@@ -35,6 +35,12 @@ The hot billet on anvil is the visual direction for the central gameplay object.
 
 ![Hot billet on anvil concept](Assets/_Project/Art/hot_billet_anvil_concept.png)
 
+## Front end
+
+The game opens on a **loading screen**: the hot billet floats on its anvil under the logo while embers rise and a heat-orange bar tracks the real asynchronous load of the **main menu**. The menu is a dark forge workshop (brick wall, live furnace, tool rack, workbench, sparks and smoke) with a left-hand column: **PLAY** (primary), **SHOP** (a clearly marked *coming soon* panel; nothing can be bought), **SETTINGS** (master, music & ambience, and effects volume; display mode and resolution in standalone builds), **CREDITS** (editable placeholder names), and **QUIT** where the platform allows it. PLAY returns through the loading screen into the Day 1 shift; during a shift, **Esc** (or gamepad Start) goes back to the menu the same way. Mouse, keyboard (arrows, Enter, Esc), and gamepad all navigate the menu. UI sounds and the furnace ambience are synthesized in code until recorded clips are assigned.
+
+Use **Furnace Rhythm → Build Front-End Scenes (Loading + Main Menu)** to generate the UI art, build both scenes, and order Build Settings as Loading → Main Menu → Day 1.
+
 ## Project files
 
 - [Setup and tool versions](SETUP.md)
