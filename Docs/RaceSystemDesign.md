@@ -102,4 +102,12 @@ Settings stay in PlayerPrefs. Progression is a single JSON document (`JsonUtilit
 
 ## 9. Modifier integration for future systems
 
-Consumers ask one place: `FurnaceRaceModifiers.Percent(FurnaceModifierType.RareOreChance)`, `.Multiplier(...)`, `.Points(...)` or `.Charges(...)`. No consumer checks a race name. `FurnaceShiftScoring.FromModifiers` is the first consumer; ore, inventory, weapon generation and coins should follow the same pattern.
+Consumers ask one place: `FurnaceRaceModifiers.Value(FurnaceModifierType.RareOreChance)`, `.Multiplier(...)` for percent types, or `.Whole(...)` for points, charges and steps. No consumer checks a race name. `FurnaceShiftScoring.FromModifiers` is the first consumer; ore, inventory, weapon generation and coins should follow the same pattern.
+
+## 10. What is live and what is dormant
+
+Live now: rolling, the reveal, claiming and naming, the profile, slot display and switching, race scoring in Day 1 (Perfect/Good, the per-phase bonuses, combo bonus and cap, the combo shield, miss points and the Masterwork bonus), and per-character stats recorded after each order and shift.
+
+Dormant, shown in the UI as "with ore mining", "with weapon crafting" and so on: ore discovery, rare ore chance, mining power, material yield, weapon quality, sell value and Forge Coins. They are stored and clamped already. They take effect once the system that reads them exists.
+
+Scenes: `FurnaceRhythmCharacter` is built by **Furnace Rhythm > Build Character Scene**. That also runs as part of **Build Front-End Scenes**, which adds the PROFILE button to the main menu, puts the scene in Build Settings and gives Day 1 the race catalog. The race assets come from **Furnace Rhythm > Build Race Catalog**, which only creates missing assets and keeps designer edits.

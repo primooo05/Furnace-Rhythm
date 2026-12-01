@@ -25,7 +25,7 @@ The project does not pin a particular IDE. Visual Studio or Rider can be used wi
 
 ## Open and play the game
 
-Open `Assets/_Project/Scenes/FurnaceRhythmLoading.unity`, then press **Play**. The loading screen loads the main menu; choose **PLAY** to load the Day 1 shift through the loading screen again, and press **Esc** during the shift to return to the menu. To test gameplay alone, open `Assets/_Project/Scenes/FurnaceRhythmDay1.unity` and press **Play**. If the front-end scenes are missing, run **Furnace Rhythm → Build Front-End Scenes (Loading + Main Menu)** after the Day 1 scene exists.
+Open `Assets/_Project/Scenes/FurnaceRhythmLoading.unity`, then press **Play**. The loading screen loads the main menu; choose **PLAY**. On a first run (no saved smith) that opens the character screen: AWAKEN rolls your race, CLAIM names your smith, and BEGIN SHIFT loads Day 1. After that, PLAY goes straight to Day 1 and **PROFILE** opens the smith profile. Your smith is saved to `furnace_player.json` in `Application.persistentDataPath`; delete that file (and its `.bak`) to replay onboarding. Press **Esc** during the shift to return to the menu. To test gameplay alone, open `Assets/_Project/Scenes/FurnaceRhythmDay1.unity` and press **Play**. If the front-end scenes are missing, run **Furnace Rhythm → Build Front-End Scenes (Loading + Main Menu)** after the Day 1 scene exists.
 
 In gameplay, the Game view must be focused for keyboard input. Press **Space** or left-click when the marker is inside the cyan timing band. The Day 1 scene builder is available from **Furnace Rhythm → Build Day 1 Scene**; it saves this scene under `Assets/_Project/Scenes/` and places it first in Build Settings.
 

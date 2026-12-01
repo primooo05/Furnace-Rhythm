@@ -7257,6 +7257,7 @@ MonoBehaviour:
   tuning: {fileID: 11400000, guid: 7d5999a40807dae408f2f6b8b90221c8, type: 2}
   art: {fileID: 11400000, guid: b776a8a86f717a047b2ca248578c024b, type: 2}
   presentationParent: {fileID: 122252708}
+  raceCatalog: {fileID: 11400000, guid: dbea1ddd4535c734e8a7f22a8a9f7e0d, type: 2}
 --- !u!114 &2018318696
 MonoBehaviour:
   m_ObjectHideFlags: 0

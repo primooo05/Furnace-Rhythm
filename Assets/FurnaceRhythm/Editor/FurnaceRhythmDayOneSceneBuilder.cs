@@ -112,6 +112,7 @@ namespace FurnaceRhythm.EditorTools
             game.SetTuning(sceneTuning);
             game.SetArt(AssetDatabase.LoadAssetAtPath<FurnaceRhythmArt>("Assets/_Project/Config/FurnaceRhythmArt.asset"));
             game.SetPresentationParent(uiGroup.transform);
+            game.SetRaceCatalog(FurnaceRaceAssetBuilder.EnsureAssets());
             EditorUtility.SetDirty(game);
             FurnaceRhythmFrontEndSceneBuilder.AddReturnToMenu(managerGroup.transform);
 

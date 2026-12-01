@@ -12,6 +12,9 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/FurnaceRhythmMainMenu.unity
     guid: 052ecd0f8714fb447ba535f6eca5ab8d
   - enabled: 1
+    path: Assets/_Project/Scenes/FurnaceRhythmCharacter.unity
+    guid: 72efab17730c3874893fa602ba36b8f2
+  - enabled: 1
     path: Assets/_Project/Scenes/FurnaceRhythmDay1.unity
     guid: 1bd49aee933b5c14da09ca223d524ff7
   - enabled: 1

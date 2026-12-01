@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28830ded24831294ba2d11beb80eff8b, type: 3}
+  m_Name: FurnaceRaceCatalog
+  m_EditorClassIdentifier: FurnaceRhythm.Config::FurnaceRhythm.Config.FurnaceRaceCatalog
+  races:
+  - {fileID: 11400000, guid: 025b5bc75e74aff409459aeb5e31f35b, type: 2}
+  - {fileID: 11400000, guid: 2d9ac5913d0519d41aaafad04368e185, type: 2}
+  - {fileID: 11400000, guid: 52a780952c655404d9562f616fba2ad4, type: 2}
+  - {fileID: 11400000, guid: 56c9c5ad27e3f4e4fa33195a48465b3e, type: 2}
+  - {fileID: 11400000, guid: 6b2335eb6f43d144f869d6ad6c49fc73, type: 2}
+  - {fileID: 11400000, guid: f2886ef597bc5784ab8259e60ef75b2d, type: 2}
+  - {fileID: 11400000, guid: f21b6f282c872b74a8ec51727dcc70b7, type: 2}
+  - {fileID: 11400000, guid: 3cf381f953d8e7946983e13ef776af54, type: 2}
+  - {fileID: 11400000, guid: a208978a654b1e440ac642d674a16870, type: 2}
+  - {fileID: 11400000, guid: 6d8fcd426f470b84bb8cb82fed405899, type: 2}
+  rarityStyles:
+  - tier: 0
+    label: COMMON
+    color: {r: 0.6431373, g: 0.6901961, b: 0.69803923, a: 1}
+    frame: {fileID: 21300000, guid: a9d8656e7e347a24284206e4cd76a56c, type: 3}
+    revealIntensity: 0.15
+  - tier: 1
+    label: UNCOMMON
+    color: {r: 0.42352942, g: 0.76862746, b: 0.5568628, a: 1}
+    frame: {fileID: 21300000, guid: 247193160b6ed1b478fb37043e832690, type: 3}
+    revealIntensity: 0.3
+  - tier: 2
+    label: RARE
+    color: {r: 0.30980393, g: 0.65882355, b: 0.9607843, a: 1}
+    frame: {fileID: 21300000, guid: 0c5d9e3367879a64badb80497673dc7b, type: 3}
+    revealIntensity: 0.5
+  - tier: 3
+    label: EPIC
+    color: {r: 0.7058824, g: 0.4862745, b: 0.9607843, a: 1}
+    frame: {fileID: 21300000, guid: f05bd6d073edddf4f8bcd536edad762c, type: 3}
+    revealIntensity: 0.7
+  - tier: 4
+    label: LEGENDARY
+    color: {r: 0.96862745, g: 0.7254902, b: 0.2509804, a: 1}
+    frame: {fileID: 21300000, guid: cfe9bda6e9da48c4b968589c0850a370, type: 3}
+    revealIntensity: 0.88
+  - tier: 5
+    label: MYTHIC
+    color: {r: 1, g: 0.36078432, b: 0.44705883, a: 1}
+    frame: {fileID: 21300000, guid: 889180f0cbc6a9549805ea6f284d2205, type: 3}
+    revealIntensity: 1
+  unknownPortrait: {fileID: 21300000, guid: 3b0b409d04f2c9c41bc2659256e3ac44, type: 3}

@@ -56,7 +56,8 @@ namespace FurnaceRhythm.Presentation
             }
 
             if (!IsActiveNow(modifier.Stat))
-                text += "  <size=78%><color=#" + ColorUtility.ToHtmlStringRGB(DormantColor) + ">" + SystemNote(modifier.Stat) + "</color></size>";
+                // Own indented line, so a long note never wraps under the bullet.
+                text += "\n<indent=1.1em><size=72%><color=#" + ColorUtility.ToHtmlStringRGB(DormantColor) + ">" + SystemNote(modifier.Stat) + "</color></size></indent>";
             return text;
         }
 

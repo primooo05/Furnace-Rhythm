@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 355de53378f78424c9dd573dfcd434f1, type: 3}
+  m_Name: Race_Gildhand
+  m_EditorClassIdentifier: FurnaceRhythm.Config::FurnaceRhythm.Config.FurnaceRaceAsset
+  raceId: gildhand
+  displayName: Gildhand
+  epithet: Weapon-value appraisers
+  rarity: 2
+  rollWeight: 600
+  lore: Gildhands come from merchant guilds where a blade's worth is judged at a glance. They chase the flawless piece, because the flawless piece is what sells.
+  passiveName: Gilded Eye
+  passiveDescription: Masterwork pieces earn bonus points and Good strikes earn less. Later, weapons sell for more.
+  modifiers:
+  - stat: 9
+    value: 30
+  - stat: 1
+    value: -8
+  - stat: 25
+    value: 12
+  - stat: 26
+    value: 8
+  - stat: 23
+    value: -5
+  portrait: {fileID: 21300000, guid: 9963733130114f848853184f65ddfe09, type: 3}
+  accentColor: {r: 0.9098039, g: 0.5647059, b: 0.72156864, a: 1}
+  visualEffect: 3

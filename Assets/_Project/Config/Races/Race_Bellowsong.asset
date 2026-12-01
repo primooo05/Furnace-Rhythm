@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 355de53378f78424c9dd573dfcd434f1, type: 3}
+  m_Name: Race_Bellowsong
+  m_EditorClassIdentifier: FurnaceRhythm.Config::FurnaceRhythm.Config.FurnaceRaceAsset
+  raceId: bellowsong
+  displayName: Bellowsong
+  epithet: Rhythm-keepers
+  rarity: 3
+  rollWeight: 400
+  lore: Bellowsong smiths sing to the beat of their bellows, and the whole forge keeps time with them. Once a rhythm starts, they make it count.
+  passiveName: Bellows Chorus
+  passiveDescription: The combo bonus is larger and grows one step further, but every single strike is worth a little less.
+  modifiers:
+  - stat: 5
+    value: 15
+  - stat: 6
+    value: 1
+  - stat: 0
+    value: -6
+  - stat: 1
+    value: -6
+  - stat: 26
+    value: 5
+  portrait: {fileID: 21300000, guid: c1690f1894531564ba684f7c5bd613f3, type: 3}
+  accentColor: {r: 0.6509804, g: 0.84705883, b: 0.41568628, a: 1}
+  visualEffect: 0

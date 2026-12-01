@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using FurnaceRhythm.Audio;
 using FurnaceRhythm.Behaviors;
+using FurnaceRhythm.Config;
 using FurnaceRhythm.Events;
 using FurnaceRhythm.Presentation;
 using TMPro;
@@ -63,13 +64,19 @@ namespace FurnaceRhythm.EditorTools
             if (art == null)
                 return;
 
-            if (!BuildLoadingScene(art) || !BuildMainMenuScene(art) || !EnsureGameplayReturnRoute())
+            if (!BuildLoadingScene(art) || !BuildMainMenuScene(art) || !EnsureGameplayReturnRoute() || !EnsureGameplayRaceCatalog())
                 return;
+
+            if (!FurnaceRhythmCharacterSceneBuilder.Build().StartsWith("saved"))
+            {
+                Debug.LogError("Furnace Rhythm could not build the character scene.");
+                return;
+            }
 
             ConfigureBuildSettings();
             AssetDatabase.SaveAssets();
             EditorSceneManager.OpenScene(LoadingScenePath, OpenSceneMode.Single);
-            Debug.Log("Furnace Rhythm front-end built. Build Settings: Loading → Main Menu → Day 1. Press Play in the loading scene.");
+            Debug.Log("Furnace Rhythm front-end built. Build Settings: Loading → Main Menu → Character → Day 1. Press Play in the loading scene.");
         }
 
         /// <summary>Adds the Escape-to-menu component to a gameplay scene's manager group.</summary>
@@ -111,10 +118,39 @@ namespace FurnaceRhythm.EditorTools
             return false;
         }
 
+        /// <summary>Gives the existing Day 1 scene the race catalog without rebuilding its gameplay objects.</summary>
+        /// <returns>Whether the scene is ready.</returns>
+        public static bool EnsureGameplayRaceCatalog()
+        {
+            FurnaceRaceCatalog catalog = FurnaceRaceAssetBuilder.EnsureAssets();
+            Scene scene = EditorSceneManager.OpenScene(GameplayScenePath, OpenSceneMode.Single);
+            FurnaceRhythmGame game = null;
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                if (game == null)
+                    game = root.GetComponentInChildren<FurnaceRhythmGame>(true);
+            }
+
+            if (game == null)
+            {
+                Debug.LogError("Furnace Rhythm could not find the gameplay root in " + GameplayScenePath + ".");
+                return false;
+            }
+
+            game.SetRaceCatalog(catalog);
+            EditorUtility.SetDirty(game);
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (EditorSceneManager.SaveScene(scene))
+                return true;
+
+            Debug.LogError("Furnace Rhythm could not save the race catalog into " + GameplayScenePath + ".");
+            return false;
+        }
+
         /// <summary>Orders Build Settings so the loading screen is the entry point.</summary>
         public static void ConfigureBuildSettings()
         {
-            string[] frontOrder = { LoadingScenePath, MainMenuScenePath, GameplayScenePath };
+            string[] frontOrder = { LoadingScenePath, MainMenuScenePath, FurnaceRhythmCharacterSceneBuilder.CharacterScenePath, GameplayScenePath };
             List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>();
             foreach (string path in frontOrder)
                 scenes.Add(new EditorBuildSettingsScene(path, true));
@@ -321,6 +357,7 @@ namespace FurnaceRhythm.EditorTools
             Stretch(playEmber.rectTransform, -90f, -60f, -90f, -60f);
             playEmber.gameObject.AddComponent<FurnaceGlowPulse>().Configure(playEmber, 0.22f, 0.08f, 0.5f, 0.05f, 0.02f);
 
+            Button profile = NavButton(nav, art, "Profile Button", "PROFILE", "SMITH  ·  SLOTS", null, Secondary, 74f, out _);
             Button shop = NavButton(nav, art, "Shop Button", "SHOP", null, "SOON", Secondary, 74f, out _);
             Button settingsButton = NavButton(nav, art, "Settings Button", "SETTINGS", "AUDIO  ·  DISPLAY", null, Secondary, 74f, out _);
             Button credits = NavButton(nav, art, "Credits Button", "CREDITS", "THE CREW", null, Secondary, 74f, out _);
@@ -336,7 +373,7 @@ namespace FurnaceRhythm.EditorTools
             quitStyle.LabelSize = 24f;
             Button quit = NavButton(nav, art, "Quit Button", "QUIT", null, null, quitStyle, 54f, out FurnaceButtonFeedback quitFeedback);
             quitFeedback.SetClickCue(true, FurnaceUiCue.Back);
-            LinkVertical(play, shop, settingsButton, credits, quit);
+            LinkVertical(play, profile, shop, settingsButton, credits, quit);
 
             // Side panels.
             Button shopBack;
@@ -366,7 +403,9 @@ namespace FurnaceRhythm.EditorTools
                 play);
 
             menu.Configure(LoadingSceneName, GameplaySceneName, quit.gameObject);
+            menu.SetCharacterScene(FurnaceRhythmCharacterSceneBuilder.CharacterSceneName);
             UnityEventTools.AddPersistentListener(play.onClick, menu.Play);
+            UnityEventTools.AddPersistentListener(profile.onClick, menu.OpenProfile);
             UnityEventTools.AddPersistentListener(quit.onClick, menu.Quit);
             UnityEventTools.AddIntPersistentListener(shop.onClick, screens.TogglePanel, 0);
             UnityEventTools.AddIntPersistentListener(settingsButton.onClick, screens.TogglePanel, 1);
@@ -972,7 +1011,7 @@ namespace FurnaceRhythm.EditorTools
             return button;
         }
 
-        private static void LinkVertical(params Selectable[] selectables)
+        internal static void LinkVertical(params Selectable[] selectables)
         {
             for (int i = 0; i < selectables.Length; i++)
             {
@@ -986,13 +1025,13 @@ namespace FurnaceRhythm.EditorTools
             }
         }
 
-        private static void LinkHorizontal(Selectable left, Selectable right)
+        internal static void LinkHorizontal(Selectable left, Selectable right)
         {
             left.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = right };
             right.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = left };
         }
 
-        private static FurnaceMenuTransition FadeOverlay(RectTransform canvas, bool fadeInOnStart)
+        internal static FurnaceMenuTransition FadeOverlay(RectTransform canvas, bool fadeInOnStart)
         {
             Image overlay = CreateImage(canvas, "Screen Fade", null, Hex("070D10"));
             Stretch(overlay.rectTransform);
@@ -1000,21 +1039,21 @@ namespace FurnaceRhythm.EditorTools
             return AddTransition(overlay.gameObject, 0.45f, Vector2.zero, 1f, !fadeInOnStart, false, 0.05f, fadeInOnStart);
         }
 
-        private static void AddAudio(SceneContext context)
+        internal static void AddAudio(SceneContext context)
         {
             GameObject audioObject = new GameObject("Menu Audio");
             audioObject.transform.SetParent(context.Managers, false);
             audioObject.AddComponent<FurnaceMenuAudio>();
         }
 
-        private sealed class SceneContext
+        internal sealed class SceneContext
         {
             public Scene Scene;
             public Transform Managers;
             public RectTransform Canvas;
         }
 
-        private static SceneContext NewScene(string label)
+        internal static SceneContext NewScene(string label)
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             GameObject managers = new GameObject("--- Managers ---");
@@ -1053,7 +1092,7 @@ namespace FurnaceRhythm.EditorTools
             return new SceneContext { Scene = scene, Managers = managers.transform, Canvas = (RectTransform)canvasObject.transform };
         }
 
-        private static bool Save(SceneContext context, string path)
+        internal static bool Save(SceneContext context, string path)
         {
             if (!AssetDatabase.IsValidFolder(SceneFolder))
                 AssetDatabase.CreateFolder("Assets/_Project", "Scenes");

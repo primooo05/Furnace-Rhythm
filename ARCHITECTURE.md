@@ -19,9 +19,14 @@ FurnaceRhythmGame (composition root) ── supplies tuning ──────�
 ## Front-end flow
 
 ```text
-FurnaceRhythmLoading ──async──> FurnaceRhythmMainMenu ──PLAY──> FurnaceRhythmLoading ──async──> FurnaceRhythmDay1
-   (build index 0)                  (index 1)                                                    (index 2)
+FurnaceRhythmLoading ──async──> FurnaceRhythmMainMenu ──PLAY (has a smith)──> Loading ──> FurnaceRhythmDay1 (index 3)
+   (build index 0)                  (index 1)       │
+                                                    ├─PLAY (no smith yet)──> Loading ──> FurnaceRhythmCharacter (index 2)
+                                                    └─PROFILE──────────────> Loading ──> FurnaceRhythmCharacter
+FurnaceRhythmCharacter ──BEGIN SHIFT──> Loading ──> FurnaceRhythmDay1      ──MAIN MENU / Esc──> Main Menu
 ```
+
+The character scene holds the new-player intro, the race awakening and reveal, and the profile with character slots. `FurnaceCharacterController` (Behaviors) owns the flow and reads input. It rolls the race and saves it as a pending awakening before publishing anything on `FurnaceCharacterEventBus`, so the reveal views (`FurnaceRaceRevealView`, `FurnaceProfileView`, `FurnaceCharacterScreens`) only display a result that is already decided. Buttons reach the controller through `FurnaceCharacterCommandRelay`. `FurnaceCharacterSceneRoot` (Runtime) maps the `FurnaceRaceCatalog` and `FurnaceCharacterSlotConfig` assets to Domain rules. The account lives in the static `FurnacePlayerStore`, saved as JSON by `FurnaceJsonPlayerRepository`. In Day 1, `FurnaceRhythmGame` applies the active character's race through `FurnaceShiftScoring`, and `FurnaceShiftProgressRecorder` saves that character's stats after each shift. See [`Docs/RaceSystemDesign.md`](Docs/RaceSystemDesign.md).
 
 `FurnaceSceneLoader` is the single runtime scene loader (R-7.3). It stores the requested target, ignores repeated requests, and opens the loading scene. There, `FurnaceLoadingController` runs `SceneManager.LoadSceneAsync` with activation held. It publishes real progress on `FurnaceLoadingEventBus`, fails after a stall timeout or for a scene missing from the build, and offers Retry or Main Menu/Quit. `FurnaceLoadingView` draws the bar, which may lag real progress but never leads it.
 
