@@ -25,6 +25,8 @@ namespace FurnaceRhythm.Domain
         public string ActiveCharacterId { get; private set; } = string.Empty;
         /// <summary>Gets the race rolled but not yet claimed, or null.</summary>
         public FurnacePendingAwakening PendingAwakening { get; private set; }
+        /// <summary>Gets or sets whether the forging tutorial has been completed. It can be replayed at any time.</summary>
+        public bool TutorialCompleted { get; set; }
         /// <summary>Gets whether the player has finished onboarding (owns at least one character).</summary>
         public bool HasCharacter => _characters.Count > 0;
 

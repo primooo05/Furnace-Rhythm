@@ -10,8 +10,11 @@ namespace FurnaceRhythm.Domain
     /// </summary>
     public static class FurnaceSaveMapper
     {
-        /// <summary>The save format this build writes.</summary>
-        public const int CurrentVersion = 1;
+        /// <summary>
+        /// The save format this build writes. Version 2 added forge experience; version 3 added collectible cards, the
+        /// reward ledger and tutorial completion. Older versions load with those empty.
+        /// </summary>
+        public const int CurrentVersion = 3;
         /// <summary>Race ID used when a saved race ID is malformed.</summary>
         public const string UnknownRaceId = "unknown";
 
@@ -29,6 +32,7 @@ namespace FurnaceRhythm.Domain
                 Version = CurrentVersion,
                 ActiveCharacterId = account.ActiveCharacterId,
                 HasPending = account.PendingAwakening != null,
+                TutorialCompleted = account.TutorialCompleted,
                 Pending = new FurnacePendingRecord(),
                 Slots = new FurnaceSlotRecord[account.Slots.Count],
                 Characters = new FurnaceCharacterRecord[account.Characters.Count],
@@ -59,6 +63,7 @@ namespace FurnaceRhythm.Domain
                     CreatedUtcTicks = character.CreatedUtcTicks,
                     WeaponId = character.EquippedWeaponId,
                     HammerId = character.EquippedHammerId,
+                    Experience = character.Progression.Experience,
                     Stats = new FurnaceStatsRecord
                     {
                         Sessions = stats.TotalSessions,
@@ -70,6 +75,8 @@ namespace FurnaceRhythm.Domain
                     },
                     Inventory = ToRecords(character.Inventory.Items),
                     Counters = ToRecords(stats.Counters),
+                    Cards = ToRecords(character.Cards.Counts),
+                    Rewards = RewardsToRecords(character.Rewards),
                 };
             }
 
@@ -189,7 +196,9 @@ namespace FurnaceRhythm.Domain
                     problems.Add("Discarded a pending awakening with an invalid race.");
             }
 
-            return FurnacePlayerAccount.Restore(slots, characters, active, pending);
+            FurnacePlayerAccount account = FurnacePlayerAccount.Restore(slots, characters, active, pending);
+            account.TutorialCompleted = document.TutorialCompleted;
+            return account;
         }
 
         private static FurnaceCharacter RestoreCharacter(FurnaceCharacterRecord record, List<string> problems)
@@ -220,10 +229,55 @@ namespace FurnaceRhythm.Domain
                     problems.Add("Dropped an invalid inventory entry.");
             }
 
-            FurnaceCharacter character = new FurnaceCharacter(record.Id, record.Name, raceId, Math.Max(0L, record.CreatedUtcTicks), stats, inventory);
+            if (record.Experience < 0)
+                problems.Add("A character had negative experience; it was reset to zero.");
+            FurnaceCharacter character = new FurnaceCharacter(record.Id, record.Name, raceId, Math.Max(0L, record.CreatedUtcTicks), stats, inventory,
+                FurnaceCharacterProgression.Restore(record.Experience));
+            foreach (KeyValuePair<string, long> card in FromRecords(record.Cards))
+            {
+                if (FurnaceRaceDefinition.IsValidId(card.Key) && card.Value > 0 && card.Value <= int.MaxValue)
+                    character.Cards.Restore(card.Key, (int)card.Value);
+                else
+                    problems.Add("Dropped an invalid card entry.");
+            }
+
+            HashSet<string> rewardKeys = new HashSet<string>(StringComparer.Ordinal);
+            foreach (FurnaceRewardRecord reward in record.Rewards ?? new FurnaceRewardRecord[0])
+            {
+                if (reward == null || string.IsNullOrEmpty(reward.Key) || reward.Key.Length > 80 || !FurnaceRaceDefinition.IsValidId(reward.CardId) ||
+                    !rewardKeys.Add(reward.Key))
+                {
+                    problems.Add("Dropped an invalid reward record.");
+                    continue;
+                }
+
+                character.Rewards.Add(new FurnaceRewardEntry(reward.Key, reward.CardId, reward.IsNew, reward.Revealed));
+            }
+
             character.EquipWeapon(FurnaceRaceDefinition.IsValidId(record.WeaponId) ? record.WeaponId : string.Empty);
             character.EquipHammer(FurnaceRaceDefinition.IsValidId(record.HammerId) ? record.HammerId : string.Empty);
             return character;
+        }
+
+        private static FurnaceRewardRecord[] RewardsToRecords(FurnaceRewardLedger ledger)
+        {
+            FurnaceRewardRecord[] records = new FurnaceRewardRecord[ledger.Entries.Count];
+            for (int index = 0; index < records.Length; index++)
+            {
+                FurnaceRewardEntry entry = ledger.Entries[index];
+                records[index] = new FurnaceRewardRecord { Key = entry.Key, CardId = entry.CardId, IsNew = entry.IsNew, Revealed = entry.Revealed };
+            }
+
+            return records;
+        }
+
+        private static FurnaceCountRecord[] ToRecords(IReadOnlyDictionary<string, int> values)
+        {
+            FurnaceCountRecord[] records = new FurnaceCountRecord[values.Count];
+            int index = 0;
+            foreach (KeyValuePair<string, int> pair in values)
+                records[index++] = new FurnaceCountRecord { Key = pair.Key, Count = pair.Value };
+            return records;
         }
 
         private static FurnaceCountRecord[] ToRecords(IReadOnlyDictionary<string, long> values)

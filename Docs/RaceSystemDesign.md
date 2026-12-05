@@ -92,17 +92,20 @@ No image-generation tool was available, so portraits are procedural placeholders
 
 - An **account** holds slots, characters, the active character ID and an optional pending awakening.
 - A **slot** has an index, a locked/unlocked state, an unlock method (`Default` or `Purchase` for later) and a placeholder cost; it holds at most one character ID.
-- A **character** has a stable GUID, name, race ID, creation time, equipped weapon and hammer IDs, an inventory (item ID → count) and stats. Everything that belongs to one smith lives on the character, so switching the active character cannot mix data.
+- A **character** has a stable GUID, name, race ID, creation time, equipped weapon and hammer IDs, an inventory (item ID → count), stats, and progression (forge experience and rank). Everything that belongs to one smith lives on the character, so switching the active character cannot mix data.
 - Slot definitions and capacity come from `FurnaceCharacterSlotConfig`. New definitions are appended to existing saves as locked slots; a slot holding a character is never removed.
 - There is no shop, no purchase UI and no currency. `FurnacePlayerAccount.UnlockSlot` exists for a future purchase flow.
 
+- **Progression** (`FurnaceCharacterProgression`): a completed shift is worth 10 XP plus 1 XP per 10 points of score. Rank *r* is reached at 250 × (*r*−1) × *r* / 2 total XP (rank 2 at 250, rank 3 at 750, rank 4 at 1,500), up to rank 50. Rank unlocks nothing yet; it is shown on the profile. `FurnaceCharacter.RecordCompletedShift` is the one call that updates stats and experience together.
+- **Journey**: PLAY always opens the character screen. A player with no character gets the intro, awakening and naming exactly once; a returning player lands on the profile, picks a smith from the slots, then BEGIN SHIFT.
+
 ## 8. Persistence
 
-Settings stay in PlayerPrefs. Progression is a single JSON document (`JsonUtility`, no BinaryFormatter) at `Application.persistentDataPath/furnace_player.json`, written to a temp file and then swapped in, with the previous file kept as `.bak`. Loading validates every field; a file that cannot be read is moved aside as `.corrupt` (never overwritten or deleted) and reported in the console before a fresh account starts.
+Settings stay in PlayerPrefs. Progression is a single JSON document (`JsonUtility`, no BinaryFormatter) at `Application.persistentDataPath/furnace_player.json`, written to a temp file and then swapped in, with the previous file kept as `.bak`. Format version 2 adds `Experience` per character; version 1 saves load with zero experience and are rewritten as version 2 on the next save (a version 1 build refuses a version 2 save rather than dropping data). Loading validates every field; a file that cannot be read is moved aside as `.corrupt` (never overwritten or deleted) and reported in the console before a fresh account starts.
 
 ## 9. Modifier integration for future systems
 
-Consumers ask one place: `FurnaceRaceModifiers.Value(FurnaceModifierType.RareOreChance)`, `.Multiplier(...)` for percent types, or `.Whole(...)` for points, charges and steps. No consumer checks a race name. `FurnaceShiftScoring.FromModifiers` is the first consumer; ore, inventory, weapon generation and coins should follow the same pattern.
+Consumers get a character's set from one place, `FurnaceRaceModifiers.ForCharacter(character, roster)` (no modifiers for a missing character or a race absent from the catalog), then read `.Value(FurnaceModifierType.RareOreChance)`, `.Multiplier(...)` for percent types, or `.Whole(...)` for points, charges and steps. No consumer checks a race name. `FurnaceShiftScoring.FromModifiers` is the first consumer; ore, inventory, weapon generation and coins should follow the same pattern.
 
 ## 10. What is live and what is dormant
 

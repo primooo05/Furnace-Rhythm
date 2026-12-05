@@ -4294,7 +4294,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FurnaceRhythm.Behaviors::FurnaceRhythm.Behaviors.FurnaceLoadingController
   mainMenuScene: FurnaceRhythmMainMenu
-  gameplayScene: FurnaceRhythmDay1
+  gameplayScene: FurnaceRhythmForge
   minimumDisplaySeconds: 2.6
   stallTimeoutSeconds: 20
   activationDelaySeconds: 0.7

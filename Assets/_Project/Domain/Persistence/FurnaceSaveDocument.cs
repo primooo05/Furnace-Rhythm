@@ -20,6 +20,8 @@ namespace FurnaceRhythm.Domain
         public FurnacePendingRecord Pending;
         /// <summary>Character slots in order.</summary>
         public FurnaceSlotRecord[] Slots;
+        /// <summary>Whether the forging tutorial was completed (save version 3).</summary>
+        public bool TutorialCompleted;
         /// <summary>Owned characters.</summary>
         public FurnaceCharacterRecord[] Characters;
     }

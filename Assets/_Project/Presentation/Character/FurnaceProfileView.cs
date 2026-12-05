@@ -15,6 +15,9 @@ namespace FurnaceRhythm.Presentation
         [SerializeField] private TMP_Text characterName;
         [SerializeField] private TMP_Text since;
         [SerializeField] private TMP_Text banner;
+        [Header("Progression")]
+        [SerializeField] private TMP_Text rank;
+        [SerializeField] private Image experienceFill;
         [Header("Equipment")]
         [SerializeField] private TMP_Text weapon;
         [SerializeField] private TMP_Text hammer;
@@ -62,6 +65,15 @@ namespace FurnaceRhythm.Presentation
             }
         }
 
+        /// <summary>Assigns the forge rank widgets before the scene is saved by the editor builder.</summary>
+        /// <param name="rankText">Rank and experience line.</param>
+        /// <param name="fill">Experience bar fill, pivoted on its left edge; its width is scaled to the progress.</param>
+        public void ConfigureProgression(TMP_Text rankText, Image fill)
+        {
+            rank = rankText;
+            experienceFill = fill;
+        }
+
         /// <summary>Assigns slot widgets before the scene is saved by the editor builder; arrays are matched by slot index.</summary>
         /// <param name="plates">Slot backgrounds.</param>
         /// <param name="titles">Slot titles.</param>
@@ -103,7 +115,20 @@ namespace FurnaceRhythm.Presentation
                 race.Show(profile.RaceId);
             Set(characterName, profile.CharacterName.ToUpperInvariant());
             Set(since, "SMITH SINCE  " + FurnaceRaceText.Date(profile.CreatedUtcTicks));
-            Set(banner, profile.JustCreated ? "YOUR SMITH IS FORGED  ·  SAVED TO SLOT " + (ActiveSlot(profile) + 1) : string.Empty);
+            Set(banner, profile.JustCreated
+                ? "YOUR SMITH IS FORGED  ·  SAVED TO SLOT " + (ActiveSlot(profile) + 1)
+                : "CHOOSE YOUR SMITH, THEN BEGIN SHIFT");
+            Set(rank, profile.ExperienceToNextRank > 0
+                ? "FORGE RANK " + profile.Rank + "   ·   " + FurnaceRaceText.Number(profile.ExperienceIntoRank) + " / " +
+                  FurnaceRaceText.Number(profile.ExperienceToNextRank) + " XP"
+                : "FORGE RANK " + profile.Rank + "   ·   MAX");
+            if (experienceFill != null)
+            {
+                float progress = profile.ExperienceToNextRank > 0
+                    ? Mathf.Clamp01((float)profile.ExperienceIntoRank / profile.ExperienceToNextRank)
+                    : 1f;
+                experienceFill.rectTransform.localScale = new Vector3(progress, 1f, 1f);
+            }
             Set(weapon, FurnaceRaceText.Item(profile.WeaponId, "None forged yet"));
             Set(hammer, FurnaceRaceText.Item(profile.HammerId, "Bare hands"));
             Set(sessions, FurnaceRaceText.Number(profile.Sessions));

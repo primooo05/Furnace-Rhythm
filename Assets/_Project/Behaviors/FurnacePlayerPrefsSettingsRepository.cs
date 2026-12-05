@@ -16,6 +16,8 @@ namespace FurnaceRhythm.Behaviors
         private const string _fullscreenKey = _prefix + "Fullscreen";
         private const string _widthKey = _prefix + "ResolutionWidth";
         private const string _heightKey = _prefix + "ResolutionHeight";
+        private const string _offsetKey = _prefix + "InputOffsetMs";
+        private const string _reducedKey = _prefix + "ReducedEffects";
 
         /// <inheritdoc />
         public FurnaceSettings Load()
@@ -27,7 +29,9 @@ namespace FurnaceRhythm.Behaviors
                 PlayerPrefs.GetFloat(_effectsKey, defaults.EffectsVolume),
                 PlayerPrefs.GetInt(_fullscreenKey, defaults.Fullscreen ? 1 : 0) != 0,
                 PlayerPrefs.GetInt(_widthKey, 0),
-                PlayerPrefs.GetInt(_heightKey, 0));
+                PlayerPrefs.GetInt(_heightKey, 0),
+                PlayerPrefs.GetInt(_offsetKey, 0),
+                PlayerPrefs.GetInt(_reducedKey, 0) != 0);
         }
 
         /// <inheritdoc />
@@ -39,6 +43,8 @@ namespace FurnaceRhythm.Behaviors
             PlayerPrefs.SetInt(_fullscreenKey, settings.Fullscreen ? 1 : 0);
             PlayerPrefs.SetInt(_widthKey, settings.ResolutionWidth);
             PlayerPrefs.SetInt(_heightKey, settings.ResolutionHeight);
+            PlayerPrefs.SetInt(_offsetKey, settings.InputOffsetMs);
+            PlayerPrefs.SetInt(_reducedKey, settings.ReducedEffects ? 1 : 0);
             PlayerPrefs.Save();
         }
     }

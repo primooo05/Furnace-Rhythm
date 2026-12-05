@@ -134,6 +134,78 @@ namespace FurnaceRhythm.Audio
             });
         }
 
+        /// <summary>Creates a tong scrape and clank for a Turn (the workpiece is rotated on the anvil).</summary>
+        /// <returns>A new mono clip.</returns>
+        public static AudioClip CreateTurnScrape()
+        {
+            float band = 0f;
+            float previous = 0f;
+            return Render("Forge Turn", 0.22f, (t, random) =>
+            {
+                float noise = Noise(random);
+                // A crude band-pass: high-pass the noise, then smooth it.
+                float high = noise - previous;
+                previous = noise;
+                band += (high - band) * 0.35f;
+                float clank = Mathf.Sin(t * 2f * Mathf.PI * 740f) * Mathf.Exp(-t * 38f) * 0.35f +
+                              Mathf.Sin(t * 2f * Mathf.PI * 1110f) * Mathf.Exp(-t * 52f) * 0.2f;
+                return (band * Mathf.Exp(-t * 14f) * 0.9f + clank) * 0.7f;
+            });
+        }
+
+        /// <summary>Creates the metronome click; the accented version marks the first beat of a measure.</summary>
+        /// <param name="accent">True for the downbeat.</param>
+        /// <returns>A new mono clip.</returns>
+        public static AudioClip CreateMetronome(bool accent)
+        {
+            float pitch = accent ? 2100f : 1500f;
+            return Render(accent ? "Forge Metronome Accent" : "Forge Metronome", 0.05f, (t, random) =>
+                Mathf.Sin(t * 2f * Mathf.PI * pitch) * Mathf.Exp(-t * 110f) * 0.5f + Noise(random) * Mathf.Exp(-t * 500f) * 0.15f);
+        }
+
+        /// <summary>Creates a short buzz for a wrong action.</summary>
+        /// <returns>A new mono clip.</returns>
+        public static AudioClip CreateWrongBuzz()
+        {
+            return Render("Forge Wrong Action", 0.2f, (t, random) =>
+            {
+                float square = Mathf.Sign(Mathf.Sin(t * 2f * Mathf.PI * 140f)) * 0.18f + Mathf.Sign(Mathf.Sin(t * 2f * Mathf.PI * 147f)) * 0.12f;
+                return square * Mathf.Exp(-t * 14f);
+            });
+        }
+
+        /// <summary>Creates the rising Forge Fever stinger, or its falling end.</summary>
+        /// <param name="rising">True when Fever starts.</param>
+        /// <returns>A new mono clip.</returns>
+        public static AudioClip CreateFeverStinger(bool rising)
+        {
+            return Render(rising ? "Forge Fever On" : "Forge Fever Off", rising ? 0.7f : 0.45f, (t, random) =>
+            {
+                float sweep = rising ? Mathf.Lerp(330f, 990f, Mathf.Clamp01(t * 2.2f)) : Mathf.Lerp(660f, 220f, Mathf.Clamp01(t * 3f));
+                float tone = Mathf.Sin(t * 2f * Mathf.PI * sweep) * 0.3f + Mathf.Sin(t * 2f * Mathf.PI * sweep * 1.5f) * 0.12f;
+                return (tone * Mathf.Exp(-t * (rising ? 3f : 6f)) + Noise(random) * Mathf.Exp(-t * 30f) * 0.08f) * 0.7f;
+            });
+        }
+
+        /// <summary>Creates the card reveal shimmer.</summary>
+        /// <returns>A new mono clip.</returns>
+        public static AudioClip CreateRevealShimmer()
+        {
+            float[] pitches = { 1318.5f, 1760f, 2217.5f, 2637f };
+            return Render("Forge Card Reveal", 1.1f, (t, random) =>
+            {
+                float sum = 0f;
+                for (int i = 0; i < pitches.Length; i++)
+                {
+                    float local = t - i * 0.06f;
+                    if (local >= 0f)
+                        sum += Mathf.Sin(local * 2f * Mathf.PI * pitches[i]) * Mathf.Exp(-local * 4f) * 0.16f;
+                }
+
+                return sum + Noise(random) * Mathf.Exp(-t * 60f) * 0.05f;
+            });
+        }
+
         private static AudioClip Render(string name, float duration, Func<float, System.Random, float> sample)
         {
             int length = Mathf.Max(1, Mathf.RoundToInt(duration * _sampleRate));

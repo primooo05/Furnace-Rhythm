@@ -27,6 +27,14 @@ namespace FurnaceRhythm.Events
         public int BestScore { get; set; }
         /// <summary>Gets or sets the longest combo.</summary>
         public int HighestCombo { get; set; }
+        /// <summary>Gets or sets the forge rank.</summary>
+        public int Rank { get; set; } = 1;
+        /// <summary>Gets or sets total forge experience.</summary>
+        public long Experience { get; set; }
+        /// <summary>Gets or sets experience gained since the current rank was reached.</summary>
+        public long ExperienceIntoRank { get; set; }
+        /// <summary>Gets or sets experience from the current rank to the next; zero at the top rank.</summary>
+        public long ExperienceToNextRank { get; set; }
         /// <summary>Gets or sets the slots.</summary>
         public FurnaceSlotSnapshot[] Slots { get; set; } = Array.Empty<FurnaceSlotSnapshot>();
         /// <summary>Gets or sets whether the profile is being shown at the end of onboarding.</summary>

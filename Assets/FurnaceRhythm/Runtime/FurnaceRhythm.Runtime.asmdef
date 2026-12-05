@@ -2,6 +2,7 @@
   "name": "FurnaceRhythm.Runtime",
   "rootNamespace": "FurnaceRhythm",
   "references": [
+    "FurnaceRhythm.Audio",
     "FurnaceRhythm.Behaviors",
     "FurnaceRhythm.Config",
     "FurnaceRhythm.Domain",

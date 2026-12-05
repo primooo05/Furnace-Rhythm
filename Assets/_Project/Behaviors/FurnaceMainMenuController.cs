@@ -63,15 +63,16 @@ namespace FurnaceRhythm.Behaviors
         }
 
         /// <summary>
-        /// Starts a forging shift through the loading screen. A player with no character goes through the race awakening
-        /// first; existing players go straight to the forge. Repeated calls are ignored.
+        /// Starts the way to a forging shift through the loading screen. Both paths go through the character screen:
+        /// a new player gets the one-time race awakening and naming, and a returning player picks a smith from their
+        /// slots before BEGIN SHIFT. Repeated calls are ignored.
         /// </summary>
         public void Play()
         {
             if (_departing || FurnaceSceneLoader.IsTransitioning)
                 return;
 
-            string target = FurnacePlayerStore.HasCharacter || string.IsNullOrEmpty(characterScene) ? gameplayScene : characterScene;
+            string target = string.IsNullOrEmpty(characterScene) ? gameplayScene : characterScene;
             FurnaceMenuEventBus.RequestCue(FurnaceUiCue.Ignite);
             StartCoroutine(Depart(() => FurnaceSceneLoader.TryLoadThroughLoadingScreen(target, loadingScene)));
         }

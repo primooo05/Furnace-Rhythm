@@ -57,7 +57,7 @@ namespace FurnaceRhythm.EditorTools
             GameObject controllerObject = new GameObject("Character Controller");
             controllerObject.transform.SetParent(context.Managers, false);
             FurnaceCharacterController controller = controllerObject.AddComponent<FurnaceCharacterController>();
-            controller.Configure("FurnaceRhythmLoading", "FurnaceRhythmMainMenu", "FurnaceRhythmDay1");
+            controller.Configure("FurnaceRhythmLoading", "FurnaceRhythmMainMenu", FurnaceRhythmForgeSceneBuilder.ForgeSceneName);
             GameObject rootObject = new GameObject("Character Scene Root");
             rootObject.transform.SetParent(context.Managers, false);
             rootObject.AddComponent<FurnaceCharacterSceneRoot>().Configure(catalog, slots, controller);
@@ -256,6 +256,21 @@ namespace FurnaceRhythm.EditorTools
             TextMeshProUGUI since = Text(identity, "Since", string.Empty, 18f, Alpha(Teal, 1f), TextAlignmentOptions.Center, new Vector2(0f, -646f),
                 new Vector2(560f, 26f), 8f);
 
+            // Forge rank and experience toward the next rank.
+            TextMeshProUGUI rankText = Text(identity, "Forge Rank", "FORGE RANK 1", 20f, Orange, TextAlignmentOptions.Center, new Vector2(0f, -684f),
+                new Vector2(560f, 28f), 6f);
+            Image track = CreateImage(identity, "Experience Track", null, Hex("0F1C22", 0.95f));
+            Place(track.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -720f), new Vector2(420f, 10f));
+            Image fill = CreateImage(track.transform, "Experience Fill", null, Orange);
+            Place(fill.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(420f, 10f));
+
+            // Race description.
+            TextMeshProUGUI lore = Wrapped(Text(identity, "Race Lore", string.Empty, 17f, Alpha(Cream, 0.75f), TextAlignmentOptions.Top,
+                new Vector2(0f, -744f), new Vector2(520f, 84f), 0f));
+            lore.enableAutoSizing = true;
+            lore.fontSizeMin = 13f;
+            lore.fontSizeMax = 17f;
+
             // Forge record.
             RectTransform record = Section(panel, art, "Forge Record", "FORGE RECORD", new Vector2(300f, 360f), new Vector2(1160f, 190f), Cyan);
             string[] labels = { "SHIFTS", "WEAPONS FORGED", "BEST QUALITY", "BEST SCORE", "HIGHEST COMBO", "WORKPIECES" };
@@ -317,10 +332,11 @@ namespace FurnaceRhythm.EditorTools
             RectTransform viewObject = Stretch(CreateRect(views, "Profile View"));
             FurnaceRaceDetailsView raceView = viewObject.gameObject.AddComponent<FurnaceRaceDetailsView>();
             raceView.ConfigurePortrait(catalog, portrait.Portrait, portrait.Frame, portrait.Light, portrait.Aura);
-            raceView.ConfigureText(raceName, epithet, chip, rarity, null, passiveName, passiveText, bonuses, drawbacks);
+            raceView.ConfigureText(raceName, epithet, chip, rarity, lore, passiveName, passiveText, bonuses, drawbacks);
             FurnaceProfileView profileView = viewObject.gameObject.AddComponent<FurnaceProfileView>();
             profileView.Configure(raceView, characterName, since, banner, weapon, hammer, values);
             profileView.ConfigureSlots(plates, titles, details, thumbs, locks, buttons, summary);
+            profileView.ConfigureProgression(rankText, fill);
             return transition;
         }
 

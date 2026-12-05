@@ -19,14 +19,36 @@ FurnaceRhythmGame (composition root) ── supplies tuning ──────�
 ## Front-end flow
 
 ```text
-FurnaceRhythmLoading ──async──> FurnaceRhythmMainMenu ──PLAY (has a smith)──> Loading ──> FurnaceRhythmDay1 (index 3)
-   (build index 0)                  (index 1)       │
-                                                    ├─PLAY (no smith yet)──> Loading ──> FurnaceRhythmCharacter (index 2)
-                                                    └─PROFILE──────────────> Loading ──> FurnaceRhythmCharacter
-FurnaceRhythmCharacter ──BEGIN SHIFT──> Loading ──> FurnaceRhythmDay1      ──MAIN MENU / Esc──> Main Menu
+FurnaceRhythmLoading ──async──> FurnaceRhythmMainMenu ──PLAY / PROFILE──> Loading ──> FurnaceRhythmCharacter (index 2)
+   (build index 0)                  (index 1)                                          │
+                                                       no smith yet: Intro → Awakening → Result (name) → Profile
+                                                       returning:    Profile (choose a smith from the slots)
+FurnaceRhythmCharacter ──BEGIN SHIFT──> Loading ──> FurnaceRhythmForge (index 3)
+FurnaceRhythmForge ──pause menu: MAIN MENU──> Main Menu
+FurnaceRhythmDay1 (index 4) is the legacy single-button mode, kept unchanged but no longer reached from the menus.
 ```
 
-The character scene holds the new-player intro, the race awakening and reveal, and the profile with character slots. `FurnaceCharacterController` (Behaviors) owns the flow and reads input. It rolls the race and saves it as a pending awakening before publishing anything on `FurnaceCharacterEventBus`, so the reveal views (`FurnaceRaceRevealView`, `FurnaceProfileView`, `FurnaceCharacterScreens`) only display a result that is already decided. Buttons reach the controller through `FurnaceCharacterCommandRelay`. `FurnaceCharacterSceneRoot` (Runtime) maps the `FurnaceRaceCatalog` and `FurnaceCharacterSlotConfig` assets to Domain rules. The account lives in the static `FurnacePlayerStore`, saved as JSON by `FurnaceJsonPlayerRepository`. In Day 1, `FurnaceRhythmGame` applies the active character's race through `FurnaceShiftScoring`, and `FurnaceShiftProgressRecorder` saves that character's stats after each shift. See [`Docs/RaceSystemDesign.md`](Docs/RaceSystemDesign.md).
+### The forge (Milestone 02)
+
+```text
+Input System actions (D/F/J/K, arrows, gamepad face buttons; event timestamps)  +  on-screen action buttons (pointer down)
+    ↓ queued, mapped onto the DSP clock
+FurnaceForgeController (Behaviors) ──drives──> FurnaceForgeSession (Domain): count-in → [demonstration] → command ⇄ response
+    │   grants cards: FurnaceCardRewards.GrantOnce → FurnacePlayerStore.Save → reveal
+    └── publishes FurnaceForgeSnapshot + FurnaceForgeCue ──> FurnaceForgeEventBus ──> FurnaceForgePresenter (Presentation)
+                                                                               └──> FurnaceForgeAudio (Audio, PlayScheduled)
+FurnaceForgeGame (Runtime) maps FurnaceForgeConfig (Config asset) → FurnaceForgeRules, applies the race passive to points only.
+```
+
+The session is pure C#: `FurnaceBeatClock` computes beats from elapsed clock time, `FurnacePhraseCapture` assigns each press to the
+nearest beat, `FurnaceTimingJudge` applies the calibration offset (the only place it is applied), `FurnaceComboTracker` runs Forge
+Fever, and `FurnaceWorkpiece` applies progress once per phrase ID at the response boundary. The controller never decides a
+judgment; the presenter and audio only read snapshots and cues. Decisions and conventions are in
+[`Docs/ForgeRhythmDesign.md`](Docs/ForgeRhythmDesign.md). The scene is built by **Furnace Rhythm > Build Forge Scene**
+(`FurnaceRhythmForgeSceneBuilder`), which also points the character and loading scenes at it without rebuilding them and creates
+`Config/FurnaceForgeConfig.asset` only if it is missing.
+
+The character scene holds the new-player intro, the race awakening and reveal, and the profile with character slots. `FurnaceCharacterController` (Behaviors) owns the flow and reads input. It rolls the race and saves it as a pending awakening before publishing anything on `FurnaceCharacterEventBus`, so the reveal views (`FurnaceRaceRevealView`, `FurnaceProfileView`, `FurnaceCharacterScreens`) only display a result that is already decided. Buttons reach the controller through `FurnaceCharacterCommandRelay`. `FurnaceCharacterSceneRoot` (Runtime) maps the `FurnaceRaceCatalog` and `FurnaceCharacterSlotConfig` assets to Domain rules. The account lives in the static `FurnacePlayerStore`, saved as JSON by `FurnaceJsonPlayerRepository`. In Day 1, `FurnaceRhythmGame` applies the active character's race through `FurnaceRaceModifiers.ForCharacter` and `FurnaceShiftScoring`, and `FurnaceShiftProgressRecorder` calls `FurnaceCharacter.RecordCompletedShift`, which updates that character's stats and forge experience (`FurnaceCharacterProgression`) before saving. See [`Docs/RaceSystemDesign.md`](Docs/RaceSystemDesign.md).
 
 `FurnaceSceneLoader` is the single runtime scene loader (R-7.3). It stores the requested target, ignores repeated requests, and opens the loading scene. There, `FurnaceLoadingController` runs `SceneManager.LoadSceneAsync` with activation held. It publishes real progress on `FurnaceLoadingEventBus`, fails after a stall timeout or for a scene missing from the build, and offers Retry or Main Menu/Quit. `FurnaceLoadingView` draws the bar, which may lag real progress but never leads it.
 
@@ -103,6 +125,7 @@ References in the `.asmdef` files enforce most of the boundaries described by `R
 
 ```text
 FurnaceRhythm.Runtime (composition root)
+ ├── FurnaceRhythm.Audio      (to add FurnaceForgeAudio when a scene lacks it)
  ├── FurnaceRhythm.Behaviors ──> FurnaceRhythm.Domain
  │                             └─> FurnaceRhythm.Events
  ├── FurnaceRhythm.Config
@@ -149,6 +172,7 @@ These describe the existing layout; they do not change the project by themselves
 1. There are two Day 1 scene assets and a template `SampleScene`, all enabled in Build Settings. The scene builder treats the `_Project/Scenes` copy as canonical.
 2. The composition root and Editor tooling live under `Assets/FurnaceRhythm/`, while the domain, controller, presentation, config, art, and tests live under `Assets/_Project/`.
 3. Palette code exists in both `Assets/FurnaceRhythm/Runtime/` and `Assets/_Project/Presentation/`.
-4. The rules describe future art-category folders that do not exist yet; add them only when those concerns are introduced. Gameplay has no sound yet.
+4. The rules describe future art-category folders that do not exist yet; add them only when those concerns are introduced. Gameplay and forge sounds are synthesized placeholders (`FurnaceGameplayClips`); assign recorded clips on the audio components to replace them.
+5. The Day 1 single-button mode (`FurnaceShift`, `FurnaceRhythmController`, `FurnaceRhythmPresenter`) is kept as a legacy mode; the forge replaced it as the shift. Remove it only by a deliberate decision.
 
 When moving or consolidating Unity assets, do so through the Unity Project window so references and `.meta` GUIDs stay intact, as required by R-10.1.

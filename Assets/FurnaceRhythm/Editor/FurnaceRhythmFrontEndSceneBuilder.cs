@@ -150,7 +150,12 @@ namespace FurnaceRhythm.EditorTools
         /// <summary>Orders Build Settings so the loading screen is the entry point.</summary>
         public static void ConfigureBuildSettings()
         {
-            string[] frontOrder = { LoadingScenePath, MainMenuScenePath, FurnaceRhythmCharacterSceneBuilder.CharacterScenePath, GameplayScenePath };
+            // The forge is the shift scene; Day 1 stays in the build as the legacy single-button mode.
+            List<string> order = new List<string> { LoadingScenePath, MainMenuScenePath, FurnaceRhythmCharacterSceneBuilder.CharacterScenePath };
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(FurnaceRhythmForgeSceneBuilder.ForgeScenePath) != null)
+                order.Add(FurnaceRhythmForgeSceneBuilder.ForgeScenePath);
+            order.Add(GameplayScenePath);
+            string[] frontOrder = order.ToArray();
             List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>();
             foreach (string path in frontOrder)
                 scenes.Add(new EditorBuildSettingsScene(path, true));
@@ -173,7 +178,7 @@ namespace FurnaceRhythm.EditorTools
             GameObject controllerObject = new GameObject("Loading Controller");
             controllerObject.transform.SetParent(context.Managers, false);
             FurnaceLoadingController controller = controllerObject.AddComponent<FurnaceLoadingController>();
-            controller.SetScenes(MainMenuSceneName, GameplaySceneName);
+            controller.SetScenes(MainMenuSceneName, FurnaceRhythmForgeSceneBuilder.ForgeSceneName);
             AddAudio(context);
 
             RectTransform canvas = context.Canvas;

@@ -1,0 +1,127 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64baca2324262404184fdd20142a2984, type: 3}
+  m_Name: FurnaceForgeConfig
+  m_EditorClassIdentifier: FurnaceRhythm.Config::FurnaceRhythm.Config.FurnaceForgeConfig
+  stages:
+  - bpm: 92
+    cueSpeed: 1
+    recipeId: billet_draw
+    recipeName: Billet Draw
+    phrase:
+    - Heat
+    - Strike
+    - Strike
+    - Quench
+    requiredProgress: 300
+    cardOdds:
+    - 55
+    - 30
+    - 10
+    - 4
+    - 1
+    - 0
+  - bpm: 98
+    cueSpeed: 1.5
+    recipeId: edge_fold
+    recipeName: Edge Fold
+    phrase:
+    - Heat
+    - Strike
+    - Turn
+    - Strike
+    requiredProgress: 400
+    cardOdds:
+    - 45
+    - 32
+    - 15
+    - 6
+    - 2
+    - 0
+  - bpm: 104
+    cueSpeed: 2
+    recipeId: tang_set
+    recipeName: Tang Set
+    phrase:
+    - Strike
+    - Turn
+    - Strike
+    - Quench
+    requiredProgress: 400
+    cardOdds:
+    - 20
+    - 25
+    - 32
+    - 15
+    - 6
+    - 2
+  - bpm: 110
+    cueSpeed: 2.5
+    recipeId: spine_temper
+    recipeName: Spine Temper
+    phrase:
+    - Heat
+    - Turn
+    - Strike
+    - Quench
+    requiredProgress: 500
+    cardOdds:
+    - 15
+    - 22
+    - 35
+    - 18
+    - 7
+    - 3
+  - bpm: 116
+    cueSpeed: 3
+    recipeId: masterwork_seal
+    recipeName: Masterwork Seal
+    phrase:
+    - Turn
+    - Strike
+    - Heat
+    - Quench
+    requiredProgress: 500
+    cardOdds:
+    - 4
+    - 8
+    - 16
+    - 22
+    - 30
+    - 20
+  tutorial:
+    bpm: 80
+    cueSpeed: 1
+    recipeId: tutorial_cycle
+    recipeName: First Forging
+    phrase:
+    - Heat
+    - Strike
+    - Turn
+    - Quench
+    requiredProgress: 200
+    cardOdds:
+    - 100
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+  perfectWindowMs: 80
+  goodWindowMs: 160
+  captureWindowSeconds: 0.25
+  leadInSeconds: 0.6
+  tutorialLeadInSeconds: 0.8
+  baseProgress: 100
+  failurePenalty: 0
+  feverThreshold: 5
+  feverMultiplier: 1.5

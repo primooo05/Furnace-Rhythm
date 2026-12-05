@@ -228,6 +228,10 @@ namespace FurnaceRhythm.Behaviors
                 HighestQuality = (int)stats.HighestQuality,
                 BestScore = stats.BestShiftScore,
                 HighestCombo = stats.HighestCombo,
+                Rank = character.Progression.Rank,
+                Experience = character.Progression.Experience,
+                ExperienceIntoRank = character.Progression.ExperienceIntoRank,
+                ExperienceToNextRank = character.Progression.ExperienceToNextRank,
                 Slots = slots,
                 JustCreated = justCreated,
             });

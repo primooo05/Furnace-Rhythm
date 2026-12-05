@@ -5,7 +5,7 @@ using UnityEngine;
 namespace FurnaceRhythm.Behaviors
 {
     /// <summary>
-    /// Records the active character's shift results (workpieces, score, combo) by listening to the published shift
+    /// Records the active character's shift results (workpieces, score, combo, forge experience) by listening to the published shift
     /// snapshots, so the rhythm controller itself does not change. Saves when a shift completes and when the scene closes.
     /// </summary>
     [DisallowMultipleComponent]
@@ -52,7 +52,7 @@ namespace FurnaceRhythm.Behaviors
             }
             else if (snapshot.State == FurnaceRhythmRunState.ShiftResult)
             {
-                character.Stats.RecordShift(Mathf.Max(0, snapshot.Score), Mathf.Max(0, snapshot.BestStreak));
+                character.RecordCompletedShift(Mathf.Max(0, snapshot.Score), Mathf.Max(0, snapshot.BestStreak));
                 _dirty = true;
                 SaveIfDirty();
             }

@@ -32,6 +32,20 @@ namespace FurnaceRhythm.Domain
             return set;
         }
 
+        /// <summary>
+        /// Builds the modifier set for a character: the one lookup every system (scoring now; ore, materials, weapon
+        /// generation and economy later) uses, so no system needs to know which race a character is.
+        /// </summary>
+        /// <param name="character">The character, or null.</param>
+        /// <param name="roster">Races to look the character's race up in, or null.</param>
+        /// <returns>The race's clamped modifiers; none when the character, roster or race is missing.</returns>
+        public static FurnaceRaceModifiers ForCharacter(FurnaceCharacter character, FurnaceRaceRoster roster)
+        {
+            if (character == null || roster == null || !roster.TryGet(character.RaceId, out FurnaceRaceDefinition race))
+                return None;
+            return For(race);
+        }
+
         /// <summary>Gets the clamped value of a modifier in its own unit.</summary>
         /// <param name="type">The stat.</param>
         /// <returns>The value, or zero when the race does not change it.</returns>

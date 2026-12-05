@@ -18,10 +18,11 @@ namespace FurnaceRhythm.Domain
         /// <param name="createdUtcTicks">Creation time as UTC ticks; not negative.</param>
         /// <param name="stats">Existing stats, or null for new stats.</param>
         /// <param name="inventory">Existing inventory, or null for an empty one.</param>
+        /// <param name="progression">Existing progression, or null for rank 1 with no experience.</param>
         /// <exception cref="ArgumentException">The ID or race ID is invalid.</exception>
         /// <exception cref="ArgumentOutOfRangeException">The creation time is negative.</exception>
         public FurnaceCharacter(string id, string name, string raceId, long createdUtcTicks, FurnaceCharacterStats stats = null,
-            FurnaceInventory inventory = null)
+            FurnaceInventory inventory = null, FurnaceCharacterProgression progression = null)
         {
             if (!IsValidCharacterId(id))
                 throw new ArgumentException("A character ID must be 8-64 letters, digits or '-'.", nameof(id));
@@ -36,6 +37,9 @@ namespace FurnaceRhythm.Domain
             CreatedUtcTicks = createdUtcTicks;
             Stats = stats ?? new FurnaceCharacterStats();
             Inventory = inventory ?? new FurnaceInventory();
+            Progression = progression ?? new FurnaceCharacterProgression();
+            Cards = new FurnaceCardCollection();
+            Rewards = new FurnaceRewardLedger();
             EquippedWeaponId = string.Empty;
             EquippedHammerId = StarterHammerId;
         }
@@ -56,6 +60,23 @@ namespace FurnaceRhythm.Domain
         public FurnaceCharacterStats Stats { get; }
         /// <summary>Gets owned items.</summary>
         public FurnaceInventory Inventory { get; }
+        /// <summary>Gets collectible cards. A separate collection from weapons and items.</summary>
+        public FurnaceCardCollection Cards { get; }
+        /// <summary>Gets the record of workpiece completions that granted a card, which prevents granting twice.</summary>
+        public FurnaceRewardLedger Rewards { get; }
+        /// <summary>Gets forge experience and rank.</summary>
+        public FurnaceCharacterProgression Progression { get; }
+
+        /// <summary>Records a completed shift: lifetime stats and the experience it earns.</summary>
+        /// <param name="score">Final score; not negative.</param>
+        /// <param name="bestCombo">Longest combo in the shift; not negative.</param>
+        /// <returns>The number of forge ranks gained.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">A value is negative.</exception>
+        public int RecordCompletedShift(int score, int bestCombo)
+        {
+            Stats.RecordShift(score, bestCombo);
+            return Progression.AddExperience(FurnaceCharacterProgression.ExperienceForShift(score));
+        }
 
         /// <summary>Renames the character.</summary>
         /// <param name="name">Untrusted name; cleaned before use.</param>

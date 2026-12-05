@@ -18,10 +18,16 @@ namespace FurnaceRhythm.Domain
         public string WeaponId;
         /// <summary>Equipped hammer item ID, or empty.</summary>
         public string HammerId;
+        /// <summary>Forge experience (save version 2; zero in version 1 saves).</summary>
+        public long Experience;
         /// <summary>Lifetime stats.</summary>
         public FurnaceStatsRecord Stats;
         /// <summary>Owned items.</summary>
         public FurnaceCountRecord[] Inventory;
+        /// <summary>Collectible cards and counts (save version 3).</summary>
+        public FurnaceCountRecord[] Cards;
+        /// <summary>Workpiece completions that granted a card (save version 3).</summary>
+        public FurnaceRewardRecord[] Rewards;
         /// <summary>Named counters for future stats.</summary>
         public FurnaceCountRecord[] Counters;
     }

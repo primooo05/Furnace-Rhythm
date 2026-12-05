@@ -101,9 +101,9 @@ namespace FurnaceRhythm
         {
             FurnacePlayerAccount account = FurnacePlayerStore.Account;
             FurnaceCharacter character = account != null ? account.ActiveCharacter : null;
-            if (character == null || roster == null || !roster.TryGet(character.RaceId, out FurnaceRaceDefinition race))
-                return FurnaceRaceModifiers.None;
-            return FurnaceRaceModifiers.For(race);
+            if (character != null && roster != null && !roster.TryGet(character.RaceId, out _))
+                Debug.LogWarning("The active character's race '" + character.RaceId + "' is not in the race catalog; no race passive is applied.");
+            return FurnaceRaceModifiers.ForCharacter(character, roster);
         }
 
         private static TTarget Map<TSource, TTarget>(TSource value) where TSource : struct where TTarget : struct
