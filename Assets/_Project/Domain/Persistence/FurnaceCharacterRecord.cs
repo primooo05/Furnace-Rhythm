@@ -38,5 +38,9 @@ namespace FurnaceRhythm.Domain
         public FurnacePendingCraftRecord PendingCraft;
         /// <summary>Whether the workshop starter kit was given (save version 4).</summary>
         public bool StarterKitGranted;
+        /// <summary>Forge Coins (save version 5; zero in older saves).</summary>
+        public long ForgeCoins;
+        /// <summary>Owned hammer IDs (save version 6; older saves own only the starter hammer).</summary>
+        public string[] Hammers;
     }
 }

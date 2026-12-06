@@ -22,6 +22,8 @@ namespace FurnaceRhythm
         [Tooltip("Legacy billet sprite, used when the art asset has no split stage.")]
         [SerializeField] private Sprite legacyBillet;
         [SerializeField] private FurnaceRaceCatalog raceCatalog;
+        [Tooltip("Character slot prices, so the shop can sell slots. Missing: the built-in slots are used.")]
+        [SerializeField] private FurnaceCharacterSlotConfig slotConfig;
         [SerializeField] private Transform presentationParent;
 
         private void Awake()
@@ -43,11 +45,17 @@ namespace FurnaceRhythm
             FurnaceWorkshopController workshop = GetComponent<FurnaceWorkshopController>();
             if (workshop == null)
                 workshop = gameObject.AddComponent<FurnaceWorkshopController>();
-            workshop.Initialize(FurnaceWorkshopConfigMapper.Map(workshopConfig));
+            // Slot prices are not saved, so apply the configured ones before the shop lists slots.
+            FurnacePlayerAccount account = FurnacePlayerStore.Account;
+            if (account != null)
+                account.ApplyRules(FurnaceRaceCatalogMapper.ToSlotRules(slotConfig));
+            FurnaceWorkshopRules workshopRules = FurnaceWorkshopConfigMapper.Map(workshopConfig);
+            workshop.Initialize(workshopRules);
 
             FurnaceForgeConfigMapper.Map(config, out FurnaceForgeRules runRules, out FurnaceForgeRules tutorialRules);
             FurnaceRaceModifiers modifiers = FurnaceRaceCatalogMapper.ActiveCharacterModifiers(FurnaceRaceCatalogMapper.ToRoster(raceCatalog));
             controller.Initialize(runRules, tutorialRules, FurnaceDefaultCards.CreateCatalog(), FurnaceShiftScoring.FromModifiers(modifiers));
+            controller.UseEconomy(workshopRules.Economy);
         }
 
         /// <summary>Assigns the scene's assets before it is saved.</summary>
@@ -70,6 +78,13 @@ namespace FurnaceRhythm
         public void ConfigureWorkshop(FurnaceWorkshopConfig workshop)
         {
             workshopConfig = workshop;
+        }
+
+        /// <summary>Sets the character slot config.</summary>
+        /// <param name="slots">Slot config.</param>
+        public void ConfigureSlots(FurnaceCharacterSlotConfig slots)
+        {
+            slotConfig = slots;
         }
     }
 

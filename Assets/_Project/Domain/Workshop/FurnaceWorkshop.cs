@@ -19,11 +19,16 @@ namespace FurnaceRhythm.Domain
         /// <param name="refundOnCancel">Whether materials come back when a craft is cancelled or interrupted before it finishes.</param>
         /// <param name="refundOnFailure">Whether materials come back when a finished craft is below the minimum quality.</param>
         /// <param name="minimumQuality">Quality (0–100) a finished craft needs to produce a weapon.</param>
+        /// <param name="sell">How weapons are priced when sold, or null for the built-in prices.</param>
+        /// <param name="economy">Coin rewards, hammers and shop offers, or null for the built-in economy.</param>
         /// <exception cref="ArgumentException">A value is invalid or refers to an unknown item.</exception>
         public FurnaceWorkshopRules(FurnaceRockCatalog rocks, IEnumerable<FurnaceWeaponRecipe> recipes, FurnaceQualityRules quality,
-            IEnumerable<FurnaceItemCount> starterKit, IEnumerable<FurnaceItemCount> runReward, bool refundOnCancel, bool refundOnFailure, int minimumQuality)
+            IEnumerable<FurnaceItemCount> starterKit, IEnumerable<FurnaceItemCount> runReward, bool refundOnCancel, bool refundOnFailure, int minimumQuality,
+            FurnaceSellRules sell = null, FurnaceEconomyRules economy = null)
         {
+            Sell = sell ?? FurnaceDefaultWorkshop.CreateSellRules();
             Rocks = rocks ?? throw new ArgumentNullException(nameof(rocks));
+            Economy = economy ?? FurnaceDefaultWorkshop.CreateEconomy(rocks.Materials);
             Quality = quality ?? throw new ArgumentNullException(nameof(quality));
             if (recipes == null)
                 throw new ArgumentNullException(nameof(recipes));
@@ -52,6 +57,12 @@ namespace FurnaceRhythm.Domain
             RefundOnFailure = refundOnFailure;
             MinimumQuality = minimumQuality;
         }
+
+        /// <summary>Gets how weapons are priced when sold.</summary>
+        public FurnaceSellRules Sell { get; }
+
+        /// <summary>Gets the coin rewards, hammer skins and shop offers.</summary>
+        public FurnaceEconomyRules Economy { get; }
 
         /// <summary>Gets the material catalog.</summary>
         public FurnaceMaterialCatalog Materials => Rocks.Materials;

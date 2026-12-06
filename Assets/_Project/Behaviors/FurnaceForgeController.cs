@@ -43,6 +43,8 @@ namespace FurnaceRhythm.Behaviors
         private readonly FurnaceForgeSnapshot _snapshot = new FurnaceForgeSnapshot();
         private readonly List<(int action, double time)> _presses = new List<(int, double)>();
         private readonly List<FurnaceForgeCardView> _earned = new List<FurnaceForgeCardView>();
+        private FurnaceEconomyRules _economy;
+        private long _runBaseCoins;
         private readonly Queue<FurnaceRewardEntry> _recovered = new Queue<FurnaceRewardEntry>();
         private readonly List<double> _calibrationErrors = new List<double>();
         private readonly IFurnaceRandom _random = new FurnaceSystemRandom(Environment.TickCount);
@@ -126,6 +128,13 @@ namespace FurnaceRhythm.Behaviors
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _scoring = scoring;
             _initialized = true;
+        }
+
+        /// <summary>Sets the economy, which decides the Forge Coins each workpiece pays and the equipped hammer's look.</summary>
+        /// <param name="economy">Economy rules, or null for no coin rewards.</param>
+        public void UseEconomy(FurnaceEconomyRules economy)
+        {
+            _economy = economy;
         }
 
         private static FurnaceCharacter ActiveCharacter
@@ -430,8 +439,13 @@ namespace FurnaceRhythm.Behaviors
                     break;
                 case FurnaceForgeCommand.OpenMine:
                 case FurnaceForgeCommand.OpenRecipes:
+                case FurnaceForgeCommand.OpenArmory:
+                case FurnaceForgeCommand.OpenShop:
                     if (_workshop != null && !SessionRunning && _revealing == null && !_calibrationOpen && !_menuOpen && !_collectionOpen)
-                        _workshop.Open(command == FurnaceForgeCommand.OpenMine ? FurnaceWorkshopPage.Mine : FurnaceWorkshopPage.Recipes);
+                        _workshop.Open(command == FurnaceForgeCommand.OpenMine ? FurnaceWorkshopPage.Mine
+                            : command == FurnaceForgeCommand.OpenRecipes ? FurnaceWorkshopPage.Recipes
+                            : command == FurnaceForgeCommand.OpenArmory ? FurnaceWorkshopPage.Armory
+                            : FurnaceWorkshopPage.Shop);
                     break;
                 case FurnaceForgeCommand.OpenCollection:
                     // Browsing never interrupts a phrase: only from a menu or between runs.
@@ -533,6 +547,7 @@ namespace FurnaceRhythm.Behaviors
             _tutorialDone = false;
             _summary = false;
             _earned.Clear();
+            _runBaseCoins = 0L;
             _experienceGained = 0;
             ResetPhraseFeedback();
             _session = new FurnaceForgeSession(_runRules, CreateJudge(_runRules), _scoring, NewRunId());
@@ -687,8 +702,20 @@ namespace FurnaceRhythm.Behaviors
             }
 
             character.Stats.RecordWorkpiece(workpiece.Quality());
+            long coins = 0L;
+            long baseCoins = 0L;
+            if (_economy != null)
+            {
+                bool finishesRun = workpiece.Index + 1 >= _session.Rules.Stages.Count;
+                baseCoins = _economy.Coins.ForWorkpiece(workpiece.Quality(), finishesRun, 0);
+                coins = _economy.Coins.ForWorkpiece(workpiece.Quality(), finishesRun, _economy.Hammers.EquippedOf(character).CoinBonusPercent, _runBaseCoins);
+            }
+
+            // The card and the coins are recorded in one ledger entry, so a repeated completion pays neither twice.
             FurnaceCardGrant grant = FurnaceCardRewards.GrantOnce(character, _session.RunId, workpiece.Index, _catalog, _session.Stage.CardTable,
-                _random);
+                _random, coins);
+            if (!grant.AlreadyGranted)
+                _runBaseCoins += baseCoins;
             character.Rewards.TryGet(grant.Key, out FurnaceRewardEntry entry);
             _revealing = entry;
             _saveAttempts = 0;
@@ -822,7 +849,8 @@ namespace FurnaceRhythm.Behaviors
                 Id = entry.CardId,
                 IsNew = entry.IsNew,
                 Owned = character != null ? character.Cards.CountOf(entry.CardId) : 0,
-                Workpiece = workpiece
+                Workpiece = workpiece,
+                Coins = entry.Coins
             };
             if (_catalog.TryGet(entry.CardId, out FurnaceCardDefinition card))
             {
@@ -980,6 +1008,19 @@ namespace FurnaceRhythm.Behaviors
             s.ExperienceGained = _experienceGained;
             s.EarnedCards = _earned.ToArray();
             s.Reward = RevealVisible ? ToCardView(_revealing, _earned.Count + 1) : null;
+            long earnedCoins = 0L;
+            foreach (FurnaceForgeCardView card in _earned)
+                earnedCoins += card.Coins;
+            s.CoinsEarned = earnedCoins;
+            FurnaceCharacter owner = ActiveCharacter;
+            s.ForgeCoins = owner != null ? owner.Wallet.ForgeCoins : 0L;
+            if (_economy != null)
+            {
+                FurnaceHammerDefinition hammer = _economy.Hammers.EquippedOf(owner);
+                s.HammerSparkColor = hammer.SparkColor;
+                s.HammerTint = hammer.HeadTint;
+                s.HammerPitch = (float)hammer.StrikePitch;
+            }
 
             s.CalibrationTaps = _calibrationErrors.Count;
             s.CalibrationTapsNeeded = calibrationTaps;

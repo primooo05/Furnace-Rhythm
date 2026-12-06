@@ -1,6 +1,7 @@
-# Workshop Design: Mining and Weapon Crafting (Milestones 03 and 04)
+# Workshop Design: Mining, Crafting, the Armory and the Economy (Milestones 03–06)
 
-This records the decisions behind mining (roadmap Milestone 03) and weapon crafting (Milestone 04). The code is the source of
+This records the decisions behind mining (roadmap Milestone 03), weapon crafting (Milestone 04), the weapon collection with
+selling (Milestone 05), and the economy: Forge Coin rewards, the shop, hammer skins and character slots (Milestone 06). The code is the source of
 truth for values. The built-in values are in `Domain/Workshop/FurnaceDefaultWorkshop.cs`, and the game uses
 `Config/FurnaceWorkshopConfig.asset`, which starts as a copy of them. Architecture is in [`../ARCHITECTURE.md`](../ARCHITECTURE.md).
 Every material, rock and weapon name is original to this project. No asset, name or branding is taken from any other game.
@@ -13,8 +14,10 @@ Every material, rock and weapon name is original to this project. No asset, name
 3. **Craft**: the player picks a weapon recipe, sees what it needs against what they own, and confirms. The materials are used,
    and a normal five-workpiece forge shift starts, labelled with the weapon's name.
 4. When the shift ends, the rhythm result sets the weapon's quality and rarity. The weapon is shown, then the usual shift summary.
-5. **Every finished shift**, crafted or not, grants 1 Rusty Rock and 1 Crystal Rock. This is configurable. It is the only
-   source of rocks until the shop (Milestone 06).
+5. **Weapons** (the armory): the player lists, sorts and inspects owned weapons, equips one, and sells any for Forge Coins.
+6. **Every finished shift**, crafted or not, grants 1 Rusty Rock and 1 Crystal Rock (configurable), and every finished
+   workpiece pays Forge Coins.
+7. **Shop**: Forge Coins buy more rocks, common materials, hammer skins and character slots.
 
 The cards from Milestone 02 work as before during a crafting shift. Cards and weapons are separate collections.
 
@@ -52,7 +55,7 @@ The cards from Milestone 02 work as before during a crafting shift. Cards and we
 - **Strikes are presentation only.** The number of strikes needed comes from the rock's difficulty value. Strikes do not
   change the drops: mining is deliberately simple, and skill is measured by the forge.
 - The result is saved as soon as the rock breaks, before the reveal is put away.
-- Price is stored for the shop (Milestone 06).
+- A rock's price is its shop price (0 means the shop does not sell it).
 
 ## Weapon recipes (Milestone 04)
 
@@ -126,17 +129,104 @@ The recipe screen shows the damage and durability range from quality 0 to 100, a
 Worked example: a Diamond Edge Sword starts at 14 + 4 (Iron) + 14 (Diamond) = 32 damage. A flawless shift gives quality 100,
 so damage is 32 × 1.4 ≈ 45. The rarity is Mythic, and the element is Prismatic. The Play Mode check got exactly this.
 
-## Saves (version 4)
+## The armory and selling (Milestone 05)
+
+Every crafted weapon is a unique item with its own ID. It stores its recipe, name, materials, rarity, quality, stats, element,
+craft time and craft ID. The armory is opened from WEAPONS on the forge start screen or the workshop tabs.
+
+- **List**: 8 weapons a page, colored by rarity, with PREV / NEXT. SORT cycles Newest, Rarity, Quality and Damage. Ties stay
+  newest first. The header shows Forge Coins and `WEAPONS n / 500` (the capacity).
+- **Inspect**: name, rarity, type, quality, stats, element, materials used, craft time, sell price and equipped state.
+- **Equip / unequip**: a character has one equipped weapon (`FurnaceCharacter.EquippedWeaponId`), so two weapons can never both
+  be equipped. `FurnaceArmory.Equip` accepts only a weapon the character owns. Each change is saved at once.
+- **Sell**: SELL asks first (CONFIRM SALE / KEEP IT). If the weapon is equipped, the question says so in red and the sale also
+  unequips it. `FurnaceArmory.Sell` is the only code that pays for a weapon. It removes the weapon, unequips it, adds the coins and
+  counts the sale (`weapons_sold`, `coins_from_sales`) in one step, or changes nothing. It refuses a weapon that is not owned, an
+  equipped weapon without confirmation, and a sale that would overflow the wallet. Selling the same weapon twice pays once,
+  because the second call no longer finds it. The UI only sends commands. It never changes coins or weapons itself.
+
+**Price** = Σ(material base value × count) × rarity multiplier × quality factor, rounded, and never below the minimum price
+(default 1). The quality factor runs linearly from 0.5 at quality 0 to 1.5 at quality 100. Rarity multipliers are 1, 1.25, 1.6,
+2.2, 3 and 4.5 (Common to Mythic). All of these are in the Selling section of `FurnaceWorkshopConfig`. Because rarity comes from
+quality, the price mostly rewards rhythm skill. Material value only sets the base. Example: a quality 100 Diamond Edge Sword
+(Iron 5 + Diamond 120) sells for 125 × 4.5 × 1.5 ≈ 844 coins. The Play Mode check got exactly this.
+
+**Forge Coins** live in `FurnaceCharacter.Wallet` (`FurnaceWallet`). The balance is never negative and is capped at 10¹². Only
+domain services change it: selling and shift rewards add coins, and the shop (`FurnaceShop.Buy`) is the only code that spends them.
+
+The collectible **card catalog** (85 cards) and its collection screen were delivered in Milestone 02. CARD COLLECTION on the forge
+start screen opens them. Cards and weapons remain separate: cards are never weapons and are not sold.
+
+## The economy (Milestone 06)
+
+There is one currency, **Forge Coins**, kept per character. There is no premium currency and nothing is bought with real money.
+
+**Earning.** Every finished workpiece pays coins by its result: Masterwork 14, Fine 9, needs rework 3. Finishing the whole shift
+adds 25, paid with the last workpiece. The coins are written into the same reward-ledger entry as that workpiece's card
+(`FurnaceCardRewards.GrantOnce`), so a repeated completion event, a retry or a reload never pays twice. The reveal shows the coins
+with the card, and the shift summary shows the total. A clean five-workpiece shift earns about 70–95 coins. Selling weapons
+(Milestone 05) is the other source.
+
+**The shop** (SHOP on the forge start screen, or the workshop tabs) has four categories:
+
+| Category | What | Price comes from |
+|---|---|---|
+| Rocks | One rock | The rock's own price: Rusty 10, Crystal 40, Ancient 120 |
+| Materials | One unit of Coal, Iron or Copper | Shop offers in the config: 6, 15 and 30 |
+| Hammers | A hammer skin | The hammer's price, with a forge-rank requirement |
+| Slots | The next locked character slot | The character slot config: 2,500 and 7,500 |
+
+Rare materials (Silver, Gold, Diamond) are not sold: they come only from rocks, so mining stays worthwhile.
+
+**Transactions.** `FurnaceShop.Buy` recomputes the offer from the rules and the save (prices never come from the UI), checks
+everything (known offer, rank, not already owned, room in the inventory, enough coins), and only then spends the coins and grants
+the item, in one step. A refusal changes nothing. Coins never go negative, a hammer or slot can never be bought twice, and the
+`purchases` and `coins_spent` counters record each purchase. The UI asks first: BUY shows the price, CONFIRM PURCHASE spends it,
+and NOT NOW cancels. Every purchase is saved at once.
+
+**Hammer skins.** Five hammers, all with original names: Apprentice (free, everyone owns it), Cinderbite (450, rank 2),
+Frostline (1,200, rank 3), Verdigris Maul (3,000, rank 5) and Starfall (7,000, rank 8). Each has its own strike spark color,
+head color and strike pitch. These are cosmetic and are kept separate from the one gameplay modifier: a small Forge Coin bonus on
+shift rewards (Frostline 3%, Verdigris 5%, Starfall 8%; at most 10%). No hammer changes timing windows, score or weapon quality,
+so nothing bought makes the rhythm easier. The bonus is worked out on the shift's running total, so it pays the full percentage
+(84 base coins at 3% pays 86) instead of losing it to rounding. Owned hammers are equipped from the shop's Hammers tab.
+
+**Character slots.** Buying a slot unlocks it on the account, paid with the active character's coins. On the profile screen
+an empty slot now says SELECT TO AWAKEN A NEW SMITH, and selecting it runs the race awakening for a new character. A race that
+was already rolled is replayed, never rerolled. Locked slots show their shop price. Each character keeps its own coins,
+materials, weapons and hammers. The forge scene applies the slot config on load, because slot prices are not saved.
+
+**Balancing.** The numbers aim for "skill pays, buying does not":
+- A rock's expected material value is within 25% of its price (Rusty about 11 for 10, Crystal about 37 for 40, Ancient about 146
+  for 120), so buying a rock is roughly a fair trade. The profit comes from crafting it into a weapon, and the weapon's price
+  depends on quality, which only rhythm decides.
+- Bought materials cannot be turned into profit. Even at quality 100, a weapon made only from shop materials sells for less than
+  the materials cost. This is why Copper is 30 and not 24: at 24, a perfect Copper Hatchet would have made a profit with no
+  mining. A test enforces both rules.
+- A first hammer costs about five good shifts. A second character slot costs about 25–30 shifts, or a few good weapon sales.
+
+## Saves (versions 4, 5 and 6)
 
 Version 4 adds three things to each character: `Weapons`; `HasPendingCraft` with `PendingCraft`; and `StarterKitGranted`.
 Saves from versions 1–3 load with no weapons, no pending craft and the kit not yet given. Their inventory is kept, and nothing
 is reset. On load, an invalid weapon or pending craft is dropped with a warning, the same way invalid cards are. A pending
 craft that names an existing weapon is treated as finished.
 
+Version 5 adds `ForgeCoins` to each character. Older saves load with 0 coins. A negative or too-large balance is clamped with a
+warning. Each weapon's rarity, quality and materials round-trip unchanged, and the tests cover this.
+
+Version 6 adds `Hammers` (owned hammer IDs) to each character and `Coins` to each reward-ledger entry. Older saves own only the
+starter hammer, and their ledger entries paid 0 coins. An invalid hammer ID is dropped with a warning. An equipped hammer the
+character does not own is replaced by the starter hammer, also with a warning. Unlocked slots were already saved.
+
 ## Known limitations
 
-- The weapon inventory screen (equip, unequip, sell) is Milestone 05. Weapons are created and saved, and the recipe screen
-  shows how many the character owns.
-- Rocks come only from the starter kit and from finished shifts until the shop (Milestone 06).
-- Mining strikes have no sound of their own yet. Material icons are colors, not drawn art.
+- The character profile shows a hammer by a name made from its ID (for example "Hammer Frostline"), because the character
+  scene does not load the workshop config.
+- A coin bonus restarts its running total when the forge scene reloads in the middle of a shift, so at most 1 coin of rounding
+  can be lost there.
+- The shop lists 6 offers per page. More hammers or materials page with PREV / NEXT.
+- An equipped weapon has no gameplay effect yet. Equipping only records the choice.
+- The armory is a single list with a sort and no filter. At 500 weapons that is 63 pages.
+- Mining strikes have no sound of their own yet. Material and weapon icons are colors, not drawn art.
 - A crafting shift is the full five-workpiece shift. A shorter, recipe-specific phrase set could be added in the forge config later.

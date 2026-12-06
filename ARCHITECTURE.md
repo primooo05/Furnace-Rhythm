@@ -48,20 +48,25 @@ judgment; the presenter and audio only read snapshots and cues. Decisions and co
 (`FurnaceRhythmForgeSceneBuilder`), which also points the character and loading scenes at it without rebuilding them and creates
 `Config/FurnaceForgeConfig.asset` only if it is missing.
 
-### The workshop: mining and weapon crafting (Milestones 03 and 04)
+### The workshop: mining, weapon crafting, the armory and the shop (Milestones 03–06)
 
 ```text
-Forge start screen: MINE ROCKS / CRAFT A WEAPON ──FurnaceForgeCommand──> FurnaceForgeController ──Open──> FurnaceWorkshopController (Behaviors)
+Forge start screen: MINE ROCKS / CRAFT A WEAPON / WEAPONS / SHOP ──FurnaceForgeCommand──> FurnaceForgeController ──Open──> FurnaceWorkshopController (Behaviors)
 FurnaceWorkshopPresenter (Presentation) ──FurnaceWorkshopEventBus.Request──> FurnaceWorkshopController
     mine:  strike × hitsToBreak → FurnaceMining.Mine (rock −1, materials +N, all or nothing) → save → reveal
     craft: FurnaceCrafting.Check → confirm → FurnaceCrafting.Begin (materials → pending craft) → save → CraftStarted → forge run
            forge run finishes → FurnaceForgeController builds FurnaceRunPerformance → workshop.OnRunFinished:
            GrantRunReward + FurnaceCrafting.Complete (quality → rarity → weapon, once per craft ID) → forge saves → result page
+    armory: FurnaceArmory.Equip / Unequip → save;  SELL → confirm → FurnaceArmory.Sell (weapon −1, unequip, wallet +price) → save
+    shop:   BUY → confirm → FurnaceShop.Buy (re-price, validate, wallet −price, grant rock / material / hammer / slot) → save
+            hammers: FurnaceShop.EquipHammer (owned only) → save
+forge:  workpiece complete → FurnaceCoinRules.ForWorkpiece → FurnaceCardRewards.GrantOnce (card + coins, one ledger entry) → save
+        equipped hammer's look → FurnaceForgeSnapshot (spark, tint, pitch) → FurnaceForgeStage / FurnaceForgeAudio (cosmetic)
 FurnaceForgeGame (Runtime) maps FurnaceWorkshopConfig (Config asset) → FurnaceWorkshopRules via FurnaceWorkshopConfigMapper.
 ```
 
 All rules are in `Domain/Workshop`: materials and rocks (`FurnaceMaterials.cs`, `FurnaceRocks.cs`), quality (`FurnaceCraftQuality.cs`),
-recipes and weapons (`FurnaceWeapons.cs`), and crafting (`FurnaceWorkshop.cs`). Weapon recipes are *material* recipes and are kept
+recipes and weapons (`FurnaceWeapons.cs`), crafting (`FurnaceWorkshop.cs`), the armory, wallet and sell prices (`FurnaceArmory.cs`), and the economy: hammers, coin rewards and the shop (`FurnaceEconomy.cs`). Weapon recipes are *material* recipes and are kept
 apart from the forge's rhythm recipes (`FurnaceRhythmRecipe`). Materials and unbroken rocks are stacks in the character's existing
 `FurnaceInventory`; crafted weapons are unique items in `FurnaceCharacter.Weapons`, separate from cards. While the workshop is open
 the forge reports `FurnaceForgeView.Workshop` and routes the action keys to it as strikes. Decisions and numbers are in

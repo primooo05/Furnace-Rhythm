@@ -242,3 +242,76 @@ MonoBehaviour:
   refundOnCancel: 1
   refundOnFailure: 0
   minimumQuality: 0
+  sellRarityMultipliers:
+  - 1
+  - 1.25
+  - 1.6
+  - 2.2
+  - 3
+  - 4.5
+  sellMinQualityFactor: 0.5
+  sellMaxQualityFactor: 1.5
+  sellMinimumPrice: 1
+  masterworkCoins: 14
+  fineCoins: 9
+  reworkCoins: 3
+  runBonusCoins: 25
+  materialOffers:
+  - materialId: mat_coal
+    price: 6
+  - materialId: mat_iron
+    price: 15
+  - materialId: mat_copper
+    price: 30
+  hammers:
+  - id: hammer_apprentice
+    displayName: Apprentice Hammer
+    rarity: 0
+    price: 0
+    requiredRank: 1
+    effect: Warm orange sparks
+    sparkColor: '#FFCC7A'
+    headTint: '#526B70'
+    strikePitch: 1
+    coinBonusPercent: 0
+  - id: hammer_cinderbite
+    displayName: Cinderbite Hammer
+    rarity: 1
+    price: 450
+    requiredRank: 2
+    effect: Ember-red sparks
+    sparkColor: '#FF6A3D'
+    headTint: '#B5523A'
+    strikePitch: 0.94
+    coinBonusPercent: 0
+  - id: hammer_frostline
+    displayName: Frostline Hammer
+    rarity: 2
+    price: 1200
+    requiredRank: 3
+    effect: Icy blue sparks
+    sparkColor: '#8FE3F0'
+    headTint: '#6FA8C0'
+    strikePitch: 1.08
+    coinBonusPercent: 3
+  - id: hammer_verdigris
+    displayName: Verdigris Maul
+    rarity: 3
+    price: 3000
+    requiredRank: 5
+    effect: Green copper sparks
+    sparkColor: '#7CF0A8'
+    headTint: '#4E9C7A'
+    strikePitch: 0.88
+    coinBonusPercent: 5
+  - id: hammer_starfall
+    displayName: Starfall Hammer
+    rarity: 4
+    price: 7000
+    requiredRank: 8
+    effect: Golden starfall sparks
+    sparkColor: '#F2C14E'
+    headTint: '#E8D9A0'
+    strikePitch: 1.14
+    coinBonusPercent: 8
+  economySeeded: 1

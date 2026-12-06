@@ -14,6 +14,48 @@ namespace FurnaceRhythm.Domain
         /// <summary>Default minimum quality for Common, Uncommon, Rare, Epic, Legendary and Mythic.</summary>
         public static readonly int[] RarityThresholds = { 0, 35, 55, 70, 85, 95 };
 
+        /// <summary>Default sell multipliers for Common to Mythic.</summary>
+        public static readonly double[] SellMultipliers = { 1d, 1.25d, 1.6d, 2.2d, 3d, 4.5d };
+
+        /// <summary>Creates the default sell prices: material value × rarity multiplier × 0.5–1.5 by quality, at least 1 coin.</summary>
+        /// <returns>The rules.</returns>
+        public static FurnaceSellRules CreateSellRules()
+        {
+            return new FurnaceSellRules(SellMultipliers, 0.5d, 1.5d, 1);
+        }
+
+        /// <summary>Default coins per workpiece: Masterwork, Fine, needs rework; then the bonus for finishing the shift.</summary>
+        public static readonly long[] CoinRewards = { 14L, 9L, 3L, 25L };
+
+        /// <summary>Creates the default hammer skins. Names and looks are original to this project.</summary>
+        /// <returns>Five hammers, the free starter first.</returns>
+        public static FurnaceHammerCatalog CreateHammers()
+        {
+            return new FurnaceHammerCatalog(new[]
+            {
+                new FurnaceHammerDefinition(FurnaceCharacter.StarterHammerId, "Apprentice Hammer", FurnaceRarity.Common, 0, 1, "Warm orange sparks",
+                    "#FFCC7A", "#526B70", 1d, 0),
+                new FurnaceHammerDefinition("hammer_cinderbite", "Cinderbite Hammer", FurnaceRarity.Uncommon, 450, 2, "Ember-red sparks",
+                    "#FF6A3D", "#B5523A", 0.94d, 0),
+                new FurnaceHammerDefinition("hammer_frostline", "Frostline Hammer", FurnaceRarity.Rare, 1200, 3, "Icy blue sparks",
+                    "#8FE3F0", "#6FA8C0", 1.08d, 3),
+                new FurnaceHammerDefinition("hammer_verdigris", "Verdigris Maul", FurnaceRarity.Epic, 3000, 5, "Green copper sparks",
+                    "#7CF0A8", "#4E9C7A", 0.88d, 5),
+                new FurnaceHammerDefinition("hammer_starfall", "Starfall Hammer", FurnaceRarity.Legendary, 7000, 8, "Golden starfall sparks",
+                    "#F2C14E", "#E8D9A0", 1.14d, 8),
+            });
+        }
+
+        /// <summary>Creates the default economy: coin rewards, hammers, and Coal, Iron and Copper for sale at three to four times their value, so buying never beats mining.</summary>
+        /// <param name="materials">Material catalog the offers use.</param>
+        /// <returns>The economy.</returns>
+        public static FurnaceEconomyRules CreateEconomy(FurnaceMaterialCatalog materials)
+        {
+            return new FurnaceEconomyRules(new FurnaceCoinRules(CoinRewards[0], CoinRewards[1], CoinRewards[2], CoinRewards[3]), CreateHammers(),
+                new[] { new FurnaceMaterialOffer("mat_coal", 6), new FurnaceMaterialOffer("mat_iron", 15), new FurnaceMaterialOffer("mat_copper", 30) },
+                materials);
+        }
+
         /// <summary>Creates the default materials.</summary>
         /// <returns>Iron, Copper, Coal, Silver, Gold and Diamond.</returns>
         public static FurnaceMaterialCatalog CreateMaterials()

@@ -56,6 +56,8 @@ namespace FurnaceRhythm.Audio
         private readonly Queue<float> _recentImmediate = new Queue<float>();
         private AudioClip[] _actionClips;
         private AudioSource _immediate;
+        // Strikes play on their own source so the equipped hammer's pitch never changes any other sound.
+        private AudioSource _strike;
         private AudioSource _ambience;
         private FurnaceForgeSnapshot _snapshot;
         private int _segment = int.MinValue;
@@ -90,6 +92,8 @@ namespace FurnaceRhythm.Audio
 
             _immediate = gameObject.AddComponent<AudioSource>();
             _immediate.playOnAwake = false;
+            _strike = gameObject.AddComponent<AudioSource>();
+            _strike.playOnAwake = false;
             _ambience = gameObject.AddComponent<AudioSource>();
             _ambience.playOnAwake = false;
             _ambience.loop = true;
@@ -117,6 +121,8 @@ namespace FurnaceRhythm.Audio
         private void OnSnapshot(FurnaceForgeSnapshot snapshot)
         {
             _snapshot = snapshot;
+            if (_strike != null)
+                _strike.pitch = Mathf.Clamp(snapshot.HammerPitch, 0.8f, 1.25f);
             AudioListener.volume = Mathf.Clamp01(snapshot.MasterVolume);
             _effectsVolume = Mathf.Clamp01(snapshot.EffectsVolume);
             _ambience.volume = ambienceLevel * Mathf.Clamp01(snapshot.MusicVolume);
@@ -259,7 +265,7 @@ namespace FurnaceRhythm.Audio
             {
                 case FurnaceForgeCueKind.ActionPressed:
                     if (cue.Action >= 0 && cue.Action < _actionClips.Length)
-                        PlayNow(_actionClips[cue.Action], pressLevel * (cue.Credited ? 1f : 0.55f));
+                        PlayNow(_actionClips[cue.Action], pressLevel * (cue.Credited ? 1f : 0.55f), false, cue.Action == 1 ? _strike : null);
                     break;
                 case FurnaceForgeCueKind.Judged:
                     switch (cue.Mark)
@@ -291,7 +297,7 @@ namespace FurnaceRhythm.Audio
             }
         }
 
-        private void PlayNow(AudioClip clip, float level, bool important = false)
+        private void PlayNow(AudioClip clip, float level, bool important = false, AudioSource source = null)
         {
             if (clip == null)
                 return;
@@ -301,7 +307,7 @@ namespace FurnaceRhythm.Audio
             if (!important && _recentImmediate.Count >= _immediateVoiceLimit)
                 return;
             _recentImmediate.Enqueue(now);
-            _immediate.PlayOneShot(clip, Mathf.Clamp01(level * _effectsVolume));
+            (source != null ? source : _immediate).PlayOneShot(clip, Mathf.Clamp01(level * _effectsVolume));
         }
     }
 }

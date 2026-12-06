@@ -33,6 +33,9 @@ namespace FurnaceRhythm.Presentation
         private Image[] _shimmer;
         private Image[] _rings;
         private CanvasGroup _hammerGroup;
+        private Image _hammerHead;
+        private Image _hammerBand;
+        private Color _sparkColor = new Color(1f, 0.8f, 0.48f, 1f);
         private Image _screenFlash;
         private Image _missVignette;
         private FurnaceUiParticles _sparks;
@@ -202,6 +205,18 @@ namespace FurnaceRhythm.Presentation
                 _heatSpeed = 3f;
         }
 
+        /// <summary>Applies the equipped hammer's look. Cosmetic only.</summary>
+        /// <param name="spark">Strike spark color.</param>
+        /// <param name="headTint">Hammer head color.</param>
+        public void SetHammerLook(Color spark, Color headTint)
+        {
+            _sparkColor = spark;
+            if (_hammerHead != null)
+                _hammerHead.color = headTint;
+            if (_hammerBand != null)
+                _hammerBand.color = FurnaceUi.WithAlpha(spark, 0.8f);
+        }
+
         /// <summary>Stops beat-driven motion, for example on overlays.</summary>
         public void EndBeat()
         {
@@ -271,7 +286,7 @@ namespace FurnaceRhythm.Presentation
                     }
                     else
                     {
-                        _sparks.Emit(SparkBurst(top, perfect ? 46 : 24, perfect ? 1.2f : 0.85f, perfect ? new Color(1f, 0.96f, 0.82f, 1f) : new Color(1f, 0.8f, 0.48f, 1f)));
+                        _sparks.Emit(SparkBurst(top, perfect ? 46 : 24, perfect ? 1.2f : 0.85f, perfect ? Color.Lerp(_sparkColor, Color.white, 0.6f) : _sparkColor));
                         _embers.Emit(EmberBurst(top, perfect ? 12 : 6, 0.8f));
                         Shake(perfect ? 16f : 9f, perfect ? 0.26f : 0.2f);
                     }
@@ -554,10 +569,12 @@ namespace FurnaceRhythm.Presentation
             FurnaceUi.Center(headOutline.rectTransform, new Vector2(-_hammerReach, 0f), new Vector2(78f, 112f));
             Image head = FurnaceUi.Image(headOutline.transform, "Head", art.Chamfer, FurnaceRhythmPalette.SlateMachinery, true, 2.2f);
             FurnaceUi.Stretch(head.rectTransform, 4f);
+            _hammerHead = head;
             Image face = FurnaceUi.Image(headOutline.transform, "Strike Face", null, FurnaceRhythmPalette.IndustrialCream);
             FurnaceUi.Place(face.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(62f, 12f));
             Image band = FurnaceUi.Image(headOutline.transform, "Band", null, FurnaceUi.WithAlpha(FurnaceRhythmPalette.SafetyOrange, 0.8f));
             FurnaceUi.Place(band.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 16f), new Vector2(62f, 6f));
+            _hammerBand = band;
             _hammerGroup.alpha = 0f;
         }
     }

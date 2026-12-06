@@ -84,6 +84,7 @@ namespace FurnaceRhythm.Presentation
         private FurnaceForgeCardFace _rewardCard;
         private TextMeshProUGUI _rewardTitle;
         private TextMeshProUGUI _rewardDetail;
+        private string _hammerLook = string.Empty;
         private TextMeshProUGUI _rewardWarning;
         private float _rewardAge;
         private TextMeshProUGUI _summaryStats;
@@ -162,6 +163,13 @@ namespace FurnaceRhythm.Presentation
             {
                 _shownWorkpiece = snapshot.Workpiece;
                 _stage.BeginWorkpiece();
+            }
+
+            string hammerLook = snapshot.HammerSparkColor + snapshot.HammerTint;
+            if (hammerLook != _hammerLook)
+            {
+                _hammerLook = hammerLook;
+                _stage.SetHammerLook(FurnaceForgeLook.Tint(snapshot.HammerSparkColor), FurnaceForgeLook.Tint(snapshot.HammerTint));
             }
 
             DrawHud(snapshot);
@@ -430,14 +438,15 @@ namespace FurnaceRhythm.Presentation
                     _rewardCard.Show(s.Reward);
                     _rewardCard.Frame.gameObject.SetActive(s.Reward != null);
                     _rewardTitle.text = s.Reward == null ? "WORKPIECE COMPLETE" : s.Reward.IsNew ? "NEW CARD FORGED" : "CARD FORGED";
-                    _rewardDetail.text = s.Reward == null ? string.Empty : "OWNED  ×" + s.Reward.Owned + "   ·   " + FurnaceForgeLook.RarityName(s.Reward.Rarity);
+                    _rewardDetail.text = s.Reward == null ? string.Empty : "OWNED  ×" + s.Reward.Owned + "   ·   " + FurnaceForgeLook.RarityName(s.Reward.Rarity) +
+                                                                       (s.Reward.Coins > 0 ? "   ·   +" + s.Reward.Coins.ToString("N0") + " FORGE COINS" : string.Empty);
                     _rewardWarning.text = s.RewardWarning;
                     break;
                 case FurnaceForgeView.Summary:
                     _summaryStats.text = "SCORE  " + s.Score.ToString("N0") + "\nPHRASES  " + s.SuccessfulPhrases + " / " + s.Phrases + "      BEST COMBO  " +
                                          s.BestCombo + "      FEVERS  " + s.FeverActivations + "\nPERFECT " + s.PerfectCount + "   GOOD " + s.GoodCount +
                                          "   MISS " + s.MissCount + "   WRONG " + s.WrongActionCount +
-                                         (s.ExperienceGained > 0 ? "\n+" + s.ExperienceGained + " FORGE XP" : string.Empty);
+                                         RewardLine(s);
                     for (int index = 0; index < _summaryCards.Length; index++)
                         _summaryCards[index].Show(index < s.EarnedCards.Length ? s.EarnedCards[index] : null);
                     break;
@@ -473,6 +482,14 @@ namespace FurnaceRhythm.Presentation
                         : FurnaceUi.WithAlpha(FurnaceRhythmPalette.SlateMachinery, 0.4f);
                     break;
             }
+        }
+
+        private static string RewardLine(FurnaceForgeSnapshot s)
+        {
+            string experience = s.ExperienceGained > 0 ? "+" + s.ExperienceGained + " FORGE XP" : string.Empty;
+            string coins = s.CoinsEarned > 0 ? "+" + s.CoinsEarned.ToString("N0") + " FORGE COINS" : string.Empty;
+            string joined = experience.Length > 0 && coins.Length > 0 ? experience + "      " + coins : experience + coins;
+            return joined.Length > 0 ? "\n" + joined : string.Empty;
         }
 
         private static string Signed(int value)
@@ -779,17 +796,19 @@ namespace FurnaceRhythm.Presentation
             Color slate = FurnaceRhythmPalette.SlateMachinery;
             Color cyan = FurnaceRhythmPalette.ElectricCyan;
 
-            _idle = NewOverlay(root, "Shift Start", new Vector2(980f, 800f), "THE FORGE IS HOT", out RectTransform idle);
+            _idle = NewOverlay(root, "Shift Start", new Vector2(980f, 860f), "THE FORGE IS HOT", out RectTransform idle);
             _idleList = Body(idle, "Workpieces", -110f, new Vector2(860f, 220f), 21f);
             _idleList.text = "FIVE WORKPIECES, EACH FASTER THAN THE LAST.\nPLAY EACH PHRASE ON THE BEAT; THE FORGE ANSWERS.\n" +
-                             "FIVE CLEAN PHRASES IN A ROW LIGHT FORGE FEVER.\nEVERY FINISHED WORKPIECE FORGES ONE CARD.";
-            _idle.Default = Button(idle, "BEGIN SHIFT", orange, new Vector2(0f, -50f), FurnaceForgeCommand.StartRun, 420f);
-            Button(idle, "MINE ROCKS", cyan, new Vector2(-220f, -135f), FurnaceForgeCommand.OpenMine);
-            Button(idle, "CRAFT A WEAPON", cyan, new Vector2(220f, -135f), FurnaceForgeCommand.OpenRecipes);
-            Button(idle, "CALIBRATE", slate, new Vector2(-220f, -215f), FurnaceForgeCommand.OpenCalibration);
-            Button(idle, "REPLAY TUTORIAL", slate, new Vector2(220f, -215f), FurnaceForgeCommand.ReplayTutorial);
-            Button(idle, "COLLECTION", slate, new Vector2(-220f, -295f), FurnaceForgeCommand.OpenCollection);
-            Button(idle, "MAIN MENU", slate, new Vector2(220f, -295f), FurnaceForgeCommand.MainMenu);
+                             "FIVE CLEAN PHRASES IN A ROW LIGHT FORGE FEVER.\nEVERY FINISHED WORKPIECE FORGES A CARD AND EARNS FORGE COINS.";
+            _idle.Default = Button(idle, "BEGIN SHIFT", orange, new Vector2(0f, -40f), FurnaceForgeCommand.StartRun, 420f);
+            Button(idle, "MINE ROCKS", cyan, new Vector2(-220f, -120f), FurnaceForgeCommand.OpenMine);
+            Button(idle, "CRAFT A WEAPON", cyan, new Vector2(220f, -120f), FurnaceForgeCommand.OpenRecipes);
+            Button(idle, "WEAPONS", cyan, new Vector2(-220f, -195f), FurnaceForgeCommand.OpenArmory);
+            Button(idle, "CARD COLLECTION", slate, new Vector2(220f, -195f), FurnaceForgeCommand.OpenCollection);
+            Button(idle, "CALIBRATE", slate, new Vector2(-220f, -270f), FurnaceForgeCommand.OpenCalibration);
+            Button(idle, "REPLAY TUTORIAL", slate, new Vector2(220f, -270f), FurnaceForgeCommand.ReplayTutorial);
+            Button(idle, "SHOP", cyan, new Vector2(-220f, -345f), FurnaceForgeCommand.OpenShop);
+            Button(idle, "MAIN MENU", slate, new Vector2(220f, -345f), FurnaceForgeCommand.MainMenu);
 
             _intro = NewOverlay(root, "Tutorial Intro", new Vector2(1180f, 600f), "LEARN THE FORGE", out RectTransform intro);
             _introText = Body(intro, "Explanation", -100f, new Vector2(1060f, 120f));

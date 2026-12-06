@@ -39,16 +39,20 @@ namespace FurnaceRhythm.Domain
         }
     }
 
-    /// <summary>A card granted for one completed workpiece.</summary>
+    /// <summary>The card, and any Forge Coins, granted for one completed workpiece.</summary>
     public sealed class FurnaceRewardEntry
     {
-        internal FurnaceRewardEntry(string key, string cardId, bool isNew, bool revealed)
+        internal FurnaceRewardEntry(string key, string cardId, bool isNew, bool revealed, long coins = 0L)
         {
             Key = key;
             CardId = cardId;
             IsNew = isNew;
             Revealed = revealed;
+            Coins = Math.Max(0L, coins);
         }
+
+        /// <summary>Gets the Forge Coins this completion paid; 0 for entries saved before coins existed.</summary>
+        public long Coins { get; }
 
         /// <summary>Gets the completion key: run ID and workpiece index.</summary>
         public string Key { get; }
@@ -125,6 +129,7 @@ namespace FurnaceRhythm.Domain
         {
             Key = entry.Key;
             CardId = entry.CardId;
+            Coins = entry.Coins;
             IsNew = entry.IsNew;
             AlreadyGranted = alreadyGranted;
         }
@@ -133,6 +138,8 @@ namespace FurnaceRhythm.Domain
         public string Key { get; }
         /// <summary>Gets the card.</summary>
         public string CardId { get; }
+        /// <summary>Gets the Forge Coins paid with it.</summary>
+        public long Coins { get; }
         /// <summary>Gets whether it was a new card when first granted.</summary>
         public bool IsNew { get; }
         /// <summary>Gets whether this call found an earlier grant instead of rolling.</summary>
@@ -142,6 +149,9 @@ namespace FurnaceRhythm.Domain
     /// <summary>Grants collectible rewards exactly once per completed workpiece.</summary>
     public static class FurnaceCardRewards
     {
+        /// <summary>Counter of Forge Coins earned from forge shifts.</summary>
+        public const string CoinsCounter = "coins_from_shifts";
+
         /// <summary>
         /// Grants the card for a completed workpiece, or returns the one already granted for it. The card is added to the
         /// collection and recorded in the ledger together, so saving the character saves both or neither.
@@ -152,11 +162,15 @@ namespace FurnaceRhythm.Domain
         /// <param name="catalog">Card catalog.</param>
         /// <param name="table">Odds for this stage.</param>
         /// <param name="random">Random source.</param>
+        /// <param name="coins">
+        /// Forge Coins this completion earns. They are added to the wallet and recorded in the same ledger entry as the card,
+        /// so a repeated completion never pays twice. Coins that would overflow the wallet are not paid.
+        /// </param>
         /// <returns>The grant.</returns>
         /// <exception cref="ArgumentNullException">An argument is null.</exception>
         /// <exception cref="ArgumentException">The run ID or index is invalid, or the table cannot be used with the catalog.</exception>
         public static FurnaceCardGrant GrantOnce(FurnaceCharacter character, string runId, int workpieceIndex, FurnaceCardCatalog catalog,
-            FurnaceCardRarityTable table, IFurnaceRandom random)
+            FurnaceCardRarityTable table, IFurnaceRandom random, long coins = 0L)
         {
             if (character == null)
                 throw new ArgumentNullException(nameof(character));
@@ -180,8 +194,11 @@ namespace FurnaceRhythm.Domain
 
             FurnaceCardDefinition card = table.Pick(catalog, random);
             bool isNew = character.Cards.Add(card.Id);
-            FurnaceRewardEntry entry = new FurnaceRewardEntry(key, card.Id, isNew, false);
+            long paid = coins > 0 && character.Wallet.TryAdd(coins) ? coins : 0L;
+            FurnaceRewardEntry entry = new FurnaceRewardEntry(key, card.Id, isNew, false, paid);
             character.Rewards.Add(entry);
+            if (paid > 0)
+                character.Stats.AddToCounter(CoinsCounter, paid);
             return new FurnaceCardGrant(entry, false);
         }
     }

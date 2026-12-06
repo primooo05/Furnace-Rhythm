@@ -75,6 +75,14 @@ namespace FurnaceRhythm.Presentation
             }
         }
 
+        /// <summary>Parses a #RRGGBB color, or returns cream.</summary>
+        /// <param name="hex">Color string.</param>
+        /// <returns>The color.</returns>
+        public static Color Tint(string hex)
+        {
+            return ColorUtility.TryParseHtmlString(hex, out Color color) ? color : FurnaceRhythmPalette.IndustrialCream;
+        }
+
         public static Color RarityColor(int rarity)
         {
             switch (rarity)

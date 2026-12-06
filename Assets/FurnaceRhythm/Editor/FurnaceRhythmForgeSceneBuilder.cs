@@ -56,6 +56,7 @@ namespace FurnaceRhythm.EditorTools
             FurnaceRhythmArt art = AssetDatabase.LoadAssetAtPath<FurnaceRhythmArt>(_artPath);
             FurnaceRhythmTuning tuning = AssetDatabase.LoadAssetAtPath<FurnaceRhythmTuning>(_tuningPath);
             FurnaceRaceCatalog catalog = AssetDatabase.LoadAssetAtPath<FurnaceRaceCatalog>(FurnaceRaceAssetBuilder.CatalogPath);
+            FurnaceCharacterSlotConfig slotConfig = AssetDatabase.LoadAssetAtPath<FurnaceCharacterSlotConfig>(FurnaceRaceAssetBuilder.SlotConfigPath);
 
             GameObject managers = new GameObject("--- Managers ---");
             GameObject environment = new GameObject("Environment");
@@ -88,6 +89,7 @@ namespace FurnaceRhythm.EditorTools
             FurnaceForgeGame root = game.AddComponent<FurnaceForgeGame>();
             root.Configure(config, art, tuning != null ? tuning.HotBilletSprite : null, catalog, ui.transform);
             root.ConfigureWorkshop(workshopConfig);
+            root.ConfigureSlots(slotConfig);
             EditorUtility.SetDirty(root);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -136,7 +138,17 @@ namespace FurnaceRhythm.EditorTools
         {
             FurnaceWorkshopConfig config = AssetDatabase.LoadAssetAtPath<FurnaceWorkshopConfig>(WorkshopConfigPath);
             if (config != null)
+            {
+                // Configs made before the shop existed get the built-in shop and hammers once; nothing else in them changes.
+                if (!config.EconomySeeded)
+                {
+                    SeedEconomy(config);
+                    EditorUtility.SetDirty(config);
+                    AssetDatabase.SaveAssets();
+                }
+
                 return config;
+            }
 
             FurnaceWorkshopRules rules = FurnaceDefaultWorkshop.CreateRules();
             List<FurnaceWorkshopConfig.Material> materials = new List<FurnaceWorkshopConfig.Material>();
@@ -179,9 +191,32 @@ namespace FurnaceRhythm.EditorTools
 
             config = ScriptableObject.CreateInstance<FurnaceWorkshopConfig>();
             config.SetCatalogs(materials.ToArray(), rocks.ToArray(), recipes.ToArray(), ToAmounts(rules.StarterKit), ToAmounts(rules.RunReward));
+            SeedEconomy(config);
             AssetDatabase.CreateAsset(config, WorkshopConfigPath);
             AssetDatabase.SaveAssets();
             return config;
+        }
+
+        /// <summary>Fills the config's shop offers and hammers from the built-in economy.</summary>
+        /// <param name="config">The config.</param>
+        public static void SeedEconomy(FurnaceWorkshopConfig config)
+        {
+            FurnaceEconomyRules economy = FurnaceDefaultWorkshop.CreateEconomy(FurnaceDefaultWorkshop.CreateMaterials());
+            List<FurnaceWorkshopConfig.MaterialOffer> offers = new List<FurnaceWorkshopConfig.MaterialOffer>();
+            foreach (FurnaceMaterialOffer offer in economy.MaterialOffers)
+                offers.Add(new FurnaceWorkshopConfig.MaterialOffer { materialId = offer.MaterialId, price = (int)offer.Price });
+            List<FurnaceWorkshopConfig.Hammer> hammers = new List<FurnaceWorkshopConfig.Hammer>();
+            foreach (FurnaceHammerDefinition hammer in economy.Hammers.Hammers)
+            {
+                hammers.Add(new FurnaceWorkshopConfig.Hammer
+                {
+                    id = hammer.Id, displayName = hammer.DisplayName, rarity = (int)hammer.Rarity, price = (int)hammer.Price, requiredRank = hammer.RequiredRank,
+                    effect = hammer.Effect, sparkColor = hammer.SparkColor, headTint = hammer.HeadTint, strikePitch = (float)hammer.StrikePitch,
+                    coinBonusPercent = hammer.CoinBonusPercent
+                });
+            }
+
+            config.SetEconomy(offers.ToArray(), hammers.ToArray());
         }
 
         private static FurnaceWorkshopConfig.Amount[] ToAmounts(IReadOnlyList<FurnaceItemCount> items)

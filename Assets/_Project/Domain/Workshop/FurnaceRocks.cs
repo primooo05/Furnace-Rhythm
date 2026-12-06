@@ -11,7 +11,7 @@ namespace FurnaceRhythm.Domain
         /// <summary>Creates a rock.</summary>
         /// <param name="id">Stable item ID (1–32 lowercase letters, digits, '_' or '-').</param>
         /// <param name="displayName">Name shown to the player.</param>
-        /// <param name="price">Price in Forge Coins for the later shop, 0 or more.</param>
+        /// <param name="price">Shop price in Forge Coins for one rock, 0 or more; 0 means the shop does not sell it.</param>
         /// <param name="rolls">Number of drop-table rolls when broken, 1–10.</param>
         /// <param name="hitsToBreak">Strikes needed to break it, 1–20. Presentation only: it never changes the drops.</param>
         /// <param name="drops">Drop table; at least one entry.</param>

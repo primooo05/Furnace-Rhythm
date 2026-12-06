@@ -88,7 +88,11 @@ namespace FurnaceRhythm.Events
         /// <summary>Open the workshop on the rocks.</summary>
         OpenMine = 18,
         /// <summary>Open the workshop on the weapon recipes.</summary>
-        OpenRecipes = 19
+        OpenRecipes = 19,
+        /// <summary>Open the workshop on the owned weapons.</summary>
+        OpenArmory = 20,
+        /// <summary>Open the workshop on the shop.</summary>
+        OpenShop = 21
     }
 
     /// <summary>Kinds of one-shot feedback cues for audio and effects.</summary>

@@ -12,9 +12,10 @@ namespace FurnaceRhythm.Domain
     {
         /// <summary>
         /// The save format this build writes. Version 2 added forge experience; version 3 added collectible cards, the
-        /// reward ledger and tutorial completion. Older versions load with those empty.
+        /// reward ledger and tutorial completion; version 4 weapons and the pending craft; version 5 Forge Coins;
+        /// version 6 owned hammers and the coins each reward paid. Older versions load with those empty.
         /// </summary>
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 6;
         /// <summary>Race ID used when a saved race ID is malformed.</summary>
         public const string UnknownRaceId = "unknown";
 
@@ -81,6 +82,8 @@ namespace FurnaceRhythm.Domain
                     HasPendingCraft = character.PendingCraft != null,
                     PendingCraft = PendingToRecord(character.PendingCraft),
                     StarterKitGranted = character.StarterKitGranted,
+                    ForgeCoins = character.Wallet.ForgeCoins,
+                    Hammers = new List<string>(character.OwnedHammers).ToArray(),
                 };
             }
 
@@ -255,12 +258,26 @@ namespace FurnaceRhythm.Domain
                     continue;
                 }
 
-                character.Rewards.Add(new FurnaceRewardEntry(reward.Key, reward.CardId, reward.IsNew, reward.Revealed));
+                character.Rewards.Add(new FurnaceRewardEntry(reward.Key, reward.CardId, reward.IsNew, reward.Revealed,
+                    Math.Max(0L, Math.Min(FurnaceCoinRules.MaxReward * 2, reward.Coins))));
             }
 
             RestoreWorkshop(record, character, problems);
             character.EquipWeapon(FurnaceRaceDefinition.IsValidId(record.WeaponId) ? record.WeaponId : string.Empty);
-            character.EquipHammer(FurnaceRaceDefinition.IsValidId(record.HammerId) ? record.HammerId : string.Empty);
+            foreach (string hammer in record.Hammers ?? new string[0])
+            {
+                if (!character.AddHammer(hammer) && !character.OwnsHammer(hammer))
+                    problems.Add("Dropped an invalid hammer.");
+            }
+
+            string equippedHammer = FurnaceRaceDefinition.IsValidId(record.HammerId) ? record.HammerId : FurnaceCharacter.StarterHammerId;
+            if (!character.OwnsHammer(equippedHammer))
+            {
+                problems.Add("A character had a hammer equipped that it does not own; the starter hammer is equipped instead.");
+                equippedHammer = FurnaceCharacter.StarterHammerId;
+            }
+
+            character.EquipHammer(equippedHammer);
             return character;
         }
 
@@ -295,6 +312,9 @@ namespace FurnaceRhythm.Domain
 
             if (record.StarterKitGranted)
                 character.MarkStarterKitGranted();
+            if (record.ForgeCoins < 0 || record.ForgeCoins > FurnaceWallet.MaxBalance)
+                problems.Add("A character had an invalid Forge Coin balance; it was clamped.");
+            character.RestoreWallet(record.ForgeCoins);
         }
 
         private static FurnaceWeapon RestoreWeapon(FurnaceWeaponRecord saved)
@@ -367,7 +387,7 @@ namespace FurnaceRhythm.Domain
             for (int index = 0; index < records.Length; index++)
             {
                 FurnaceRewardEntry entry = ledger.Entries[index];
-                records[index] = new FurnaceRewardRecord { Key = entry.Key, CardId = entry.CardId, IsNew = entry.IsNew, Revealed = entry.Revealed };
+                records[index] = new FurnaceRewardRecord { Key = entry.Key, CardId = entry.CardId, IsNew = entry.IsNew, Revealed = entry.Revealed, Coins = entry.Coins };
             }
 
             return records;

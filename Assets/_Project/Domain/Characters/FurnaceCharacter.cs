@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace FurnaceRhythm.Domain
 {
@@ -41,8 +42,32 @@ namespace FurnaceRhythm.Domain
             Cards = new FurnaceCardCollection();
             Rewards = new FurnaceRewardLedger();
             Weapons = new FurnaceWeaponCollection();
+            Wallet = new FurnaceWallet();
             EquippedWeaponId = string.Empty;
             EquippedHammerId = StarterHammerId;
+            _hammers.Add(StarterHammerId);
+        }
+
+        /// <summary>Most hammers a character can own.</summary>
+        public const int MaxHammers = 64;
+
+        private readonly List<string> _hammers = new List<string>();
+
+        /// <summary>Gets the IDs of owned hammers, in the order they were obtained. The starter hammer is always owned.</summary>
+        public IReadOnlyList<string> OwnedHammers => _hammers;
+
+        /// <summary>Gets whether a hammer is owned.</summary>
+        /// <param name="hammerId">Hammer ID.</param>
+        /// <returns>True when owned.</returns>
+        public bool OwnsHammer(string hammerId) => hammerId != null && _hammers.Contains(hammerId);
+
+        // Only the shop (and the save mapper) grant hammers, so ownership always comes from a validated transaction.
+        internal bool AddHammer(string hammerId)
+        {
+            if (!FurnaceRaceDefinition.IsValidId(hammerId) || _hammers.Contains(hammerId) || _hammers.Count >= MaxHammers)
+                return false;
+            _hammers.Add(hammerId);
+            return true;
         }
 
         /// <summary>Gets the stable unique ID.</summary>
@@ -69,6 +94,8 @@ namespace FurnaceRhythm.Domain
         public FurnaceCharacterProgression Progression { get; }
         /// <summary>Gets crafted weapons. Separate from cards and from stacked inventory items.</summary>
         public FurnaceWeaponCollection Weapons { get; }
+        /// <summary>Gets the character's Forge Coins.</summary>
+        public FurnaceWallet Wallet { get; private set; }
         /// <summary>Gets the craft whose materials are used up and whose run has not finished, or null.</summary>
         public FurnacePendingCraft PendingCraft { get; private set; }
         /// <summary>Gets whether the one-time workshop starter kit was given.</summary>
@@ -77,6 +104,11 @@ namespace FurnaceRhythm.Domain
         internal void SetPendingCraft(FurnacePendingCraft craft)
         {
             PendingCraft = craft;
+        }
+
+        internal void RestoreWallet(long balance)
+        {
+            Wallet = FurnaceWallet.Restore(balance);
         }
 
         internal void MarkStarterKitGranted()

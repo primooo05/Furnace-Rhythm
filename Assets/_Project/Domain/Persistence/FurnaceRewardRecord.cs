@@ -14,5 +14,7 @@ namespace FurnaceRhythm.Domain
         public bool IsNew;
         /// <summary>Whether the reveal was acknowledged.</summary>
         public bool Revealed;
+        /// <summary>Forge Coins paid with it (version 6; 0 before).</summary>
+        public long Coins;
     }
 }

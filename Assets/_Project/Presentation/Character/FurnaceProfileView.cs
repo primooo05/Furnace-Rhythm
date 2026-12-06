@@ -166,12 +166,12 @@ namespace FurnaceRhythm.Presentation
                 else if (slot.Unlocked)
                 {
                     title = "EMPTY SLOT";
-                    detail = "AWAKEN A NEW SMITH LATER";
+                    detail = "SELECT TO AWAKEN A NEW SMITH";
                 }
                 else
                 {
                     title = "LOCKED";
-                    detail = "UNLOCKS IN A FUTURE UPDATE";
+                    detail = slot.UnlockCost > 0 ? "FORGE SHOP  ·  " + slot.UnlockCost.ToString("N0") + " COINS" : "LOCKED";
                 }
 
                 if (slotPlates[index] != null)
@@ -194,7 +194,7 @@ namespace FurnaceRhythm.Presentation
                     lockIcon.SetActive(exists && !slot.Unlocked);
                 Button button = At(slotButtons, index);
                 if (button != null)
-                    button.interactable = exists && slot.Occupied && !slot.IsActive;
+                    button.interactable = exists && ((slot.Occupied && !slot.IsActive) || (slot.Unlocked && !slot.Occupied));
             }
 
             Set(slotSummary, "CHARACTER SLOTS  " + used + " / " + unlocked + " USED  ·  " + profile.Slots.Length + " TOTAL");

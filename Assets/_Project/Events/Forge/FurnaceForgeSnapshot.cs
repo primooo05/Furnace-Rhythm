@@ -19,6 +19,8 @@ namespace FurnaceRhythm.Events
         public int Owned { get; set; }
         /// <summary>Gets or sets the workpiece that earned it, from 0.</summary>
         public int Workpiece { get; set; }
+        /// <summary>Gets or sets the Forge Coins paid with it.</summary>
+        public long Coins { get; set; }
     }
 
     /// <summary>
@@ -111,6 +113,16 @@ namespace FurnaceRhythm.Events
         public string RewardWarning { get; set; } = string.Empty;
         /// <summary>Gets or sets every card earned this run.</summary>
         public FurnaceForgeCardView[] EarnedCards { get; set; } = Array.Empty<FurnaceForgeCardView>();
+        /// <summary>Gets or sets the active character's Forge Coins.</summary>
+        public long ForgeCoins { get; set; }
+        /// <summary>Gets or sets the Forge Coins earned this run.</summary>
+        public long CoinsEarned { get; set; }
+        /// <summary>Gets or sets the equipped hammer's spark color, #RRGGBB. Cosmetic only.</summary>
+        public string HammerSparkColor { get; set; } = "#FFCC7A";
+        /// <summary>Gets or sets the equipped hammer's head tint, #RRGGBB. Cosmetic only.</summary>
+        public string HammerTint { get; set; } = "#526B70";
+        /// <summary>Gets or sets the equipped hammer's strike sound pitch. Cosmetic only.</summary>
+        public float HammerPitch { get; set; } = 1f;
         /// <summary>Gets or sets forge experience earned by the finished run.</summary>
         public long ExperienceGained { get; set; }
         /// <summary>Gets or sets the key name per action, for the control legend.</summary>

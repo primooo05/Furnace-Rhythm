@@ -128,7 +128,9 @@ namespace FurnaceRhythm.Behaviors
             bool back =(keyboard != null && keyboard.escapeKey.wasPressedThisFrame) ||
                         (gamepad != null && gamepad.buttonEast.wasPressedThisFrame);
             // Only screens with nothing at stake may be backed out of; the awakening must finish.
-            if (back && (_stage == FurnaceCharacterStage.Intro || (_stage == FurnaceCharacterStage.Profile && !_newPlayer)))
+            if (back && _stage == FurnaceCharacterStage.Intro && _account.HasCharacter)
+                ShowProfile(false);
+            else if (back && (_stage == FurnaceCharacterStage.Intro || (_stage == FurnaceCharacterStage.Profile && !_newPlayer)))
                 Leave(mainMenuScene);
         }
 
@@ -194,6 +196,16 @@ namespace FurnaceRhythm.Behaviors
                 return;
 
             FurnaceCharacterSlot slot = _account.Slots[slotIndex];
+            if (slot.IsUnlocked && !slot.IsOccupied)
+            {
+                // A free slot (bought in the forge shop) awakens a new smith. A race already rolled is replayed, never rerolled.
+                if (_account.PendingAwakening != null)
+                    PublishAwakening();
+                else
+                    Publish(FurnaceCharacterStage.Intro, string.Empty, false);
+                return;
+            }
+
             if (!slot.IsOccupied || slot.CharacterId == _account.ActiveCharacterId)
                 return;
 

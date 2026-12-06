@@ -74,8 +74,37 @@ namespace FurnaceRhythm
                 FurnaceQualityRules quality = new FurnaceQualityRules(config.AccuracyWeight, config.PhraseWeight, config.ComboWeight, config.FeverWeight,
                     config.CompletionWeight, config.GoodCredit, config.WrongActionPenalty, config.ComboTarget, config.FeverTarget, config.RarityThresholds,
                     config.MaterialRarityHeadroom, config.MinStatScale, config.MaxStatScale);
+                float[] multipliers = config.SellRarityMultipliers;
+                if (multipliers == null || multipliers.Length != 6)
+                    throw new ArgumentException("sell multipliers need six values.");
+                double[] sellMultipliers = new double[6];
+                for (int index = 0; index < 6; index++)
+                    sellMultipliers[index] = multipliers[index];
+                FurnaceSellRules sell = new FurnaceSellRules(sellMultipliers, config.SellMinQualityFactor, config.SellMaxQualityFactor, config.SellMinimumPrice);
+                List<FurnaceHammerDefinition> hammers = new List<FurnaceHammerDefinition>();
+                foreach (FurnaceWorkshopConfig.Hammer source in config.Hammers ?? Array.Empty<FurnaceWorkshopConfig.Hammer>())
+                {
+                    if (source == null)
+                        throw new ArgumentException("a hammer entry is empty.");
+                    if (source.rarity < 0 || source.rarity > 5)
+                        throw new ArgumentException("hammer '" + source.id + "' has an unknown rarity.");
+                    hammers.Add(new FurnaceHammerDefinition(source.id, source.displayName, (FurnaceRarity)source.rarity, source.price, source.requiredRank,
+                        source.effect, source.sparkColor, source.headTint, source.strikePitch, source.coinBonusPercent));
+                }
+
+                List<FurnaceMaterialOffer> offers = new List<FurnaceMaterialOffer>();
+                foreach (FurnaceWorkshopConfig.MaterialOffer source in config.MaterialOffers ?? Array.Empty<FurnaceWorkshopConfig.MaterialOffer>())
+                {
+                    if (source == null)
+                        throw new ArgumentException("a material offer is empty.");
+                    offers.Add(new FurnaceMaterialOffer(source.materialId, source.price));
+                }
+
+                FurnaceEconomyRules economy = new FurnaceEconomyRules(
+                    new FurnaceCoinRules(config.MasterworkCoins, config.FineCoins, config.ReworkCoins, config.RunBonusCoins),
+                    new FurnaceHammerCatalog(hammers), offers, materialCatalog);
                 rules = new FurnaceWorkshopRules(rockCatalog, recipes, quality, Amounts(config.StarterKit), Amounts(config.ShiftReward), config.RefundOnCancel,
-                    config.RefundOnFailure, config.MinimumQuality);
+                    config.RefundOnFailure, config.MinimumQuality, sell, economy);
                 return true;
             }
             catch (ArgumentException exception)

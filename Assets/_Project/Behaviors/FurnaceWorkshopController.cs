@@ -15,6 +15,12 @@ namespace FurnaceRhythm.Behaviors
     [DisallowMultipleComponent]
     public sealed class FurnaceWorkshopController : MonoBehaviour
     {
+        /// <summary>Weapons shown on one page of the weapons list.</summary>
+        public const int ArmoryPageSize = 8;
+
+        /// <summary>Offers shown on one page of a shop category.</summary>
+        public const int ShopPageSize = 6;
+
         [Tooltip("Seconds between retries when saving fails.")]
         [SerializeField, Min(0.5f)] private float saveRetrySeconds = 2f;
 
@@ -36,6 +42,16 @@ namespace FurnaceRhythm.Behaviors
         private string _resultDetail = string.Empty;
         private bool _saveDirty;
         private float _nextSaveAt;
+        private int _armoryPage;
+        private FurnaceWeaponSort _armorySort;
+        private int _selectedWeapon = -1;
+        private bool _sellConfirming;
+        private readonly List<FurnaceWeapon> _armoryList = new List<FurnaceWeapon>();
+        private readonly List<FurnaceShopOffer> _shopList = new List<FurnaceShopOffer>();
+        private FurnaceShopCategory _shopCategory;
+        private int _shopPage;
+        private int _selectedOffer;
+        private bool _buyConfirming;
         private bool _initialized;
 
         /// <summary>Raised when a craft has used up its materials and its forge run should start, with the weapon name.</summary>
@@ -113,10 +129,15 @@ namespace FurnaceRhythm.Behaviors
         /// <param name="page">Mine or Recipes.</param>
         public void Open(FurnaceWorkshopPage page)
         {
-            if (page != FurnaceWorkshopPage.Mine && page != FurnaceWorkshopPage.Recipes)
+            if (page != FurnaceWorkshopPage.Mine && page != FurnaceWorkshopPage.Recipes && page != FurnaceWorkshopPage.Armory &&
+                page != FurnaceWorkshopPage.Shop)
                 return;
             _page = page;
             _confirming = false;
+            _sellConfirming = false;
+            _buyConfirming = false;
+            if (page == FurnaceWorkshopPage.Armory || page == FurnaceWorkshopPage.Shop)
+                _message = string.Empty;
             _strikes = 0;
             if (string.IsNullOrEmpty(_message) || page == FurnaceWorkshopPage.Recipes)
                 _message = string.Empty;
@@ -127,6 +148,10 @@ namespace FurnaceRhythm.Behaviors
         {
             if (_confirming)
                 _confirming = false;
+            else if (_sellConfirming)
+                _sellConfirming = false;
+            else if (_buyConfirming)
+                _buyConfirming = false;
             else if (_revealed.Count > 0)
                 _revealed.Clear();
             else if (_page == FurnaceWorkshopPage.CraftResult)
@@ -219,6 +244,8 @@ namespace FurnaceRhythm.Behaviors
                     if (_page != FurnaceWorkshopPage.CraftResult)
                     {
                         _confirming = false;
+                        _sellConfirming = false;
+                        _buyConfirming = false;
                         _revealed.Clear();
                         _page = FurnaceWorkshopPage.Closed;
                     }
@@ -226,8 +253,87 @@ namespace FurnaceRhythm.Behaviors
                     break;
                 case FurnaceWorkshopCommand.ShowMine:
                 case FurnaceWorkshopCommand.ShowRecipes:
+                case FurnaceWorkshopCommand.ShowArmory:
+                case FurnaceWorkshopCommand.ShowShop:
                     if (IsShowing && _page != FurnaceWorkshopPage.CraftResult)
-                        Open(command == FurnaceWorkshopCommand.ShowMine ? FurnaceWorkshopPage.Mine : FurnaceWorkshopPage.Recipes);
+                        Open(command == FurnaceWorkshopCommand.ShowMine ? FurnaceWorkshopPage.Mine
+                            : command == FurnaceWorkshopCommand.ShowRecipes ? FurnaceWorkshopPage.Recipes
+                            : command == FurnaceWorkshopCommand.ShowArmory ? FurnaceWorkshopPage.Armory
+                            : FurnaceWorkshopPage.Shop);
+                    break;
+                case FurnaceWorkshopCommand.ShopCategory:
+                    if (_page == FurnaceWorkshopPage.Shop && argument >= 0 && argument <= (int)FurnaceShopCategory.Slots &&
+                        argument != (int)_shopCategory)
+                    {
+                        _shopCategory = (FurnaceShopCategory)argument;
+                        _shopPage = 0;
+                        _selectedOffer = 0;
+                        _buyConfirming = false;
+                        _message = string.Empty;
+                    }
+
+                    break;
+                case FurnaceWorkshopCommand.SelectOffer:
+                    if (_page == FurnaceWorkshopPage.Shop && argument >= 0 && argument < ShopPageSize && argument != _selectedOffer)
+                    {
+                        _selectedOffer = argument;
+                        _buyConfirming = false;
+                        _message = string.Empty;
+                    }
+
+                    break;
+                case FurnaceWorkshopCommand.Buy:
+                    BuySelected();
+                    break;
+                case FurnaceWorkshopCommand.CancelBuy:
+                    _buyConfirming = false;
+                    break;
+                case FurnaceWorkshopCommand.EquipHammer:
+                    EquipSelectedHammer();
+                    break;
+                case FurnaceWorkshopCommand.SelectWeapon:
+                    if (_page == FurnaceWorkshopPage.Armory && argument >= 0 && argument < ArmoryPageSize && argument != _selectedWeapon)
+                    {
+                        _selectedWeapon = argument;
+                        _sellConfirming = false;
+                        _message = string.Empty;
+                    }
+
+                    break;
+                case FurnaceWorkshopCommand.PreviousPage:
+                case FurnaceWorkshopCommand.NextPage:
+                    if (_page == FurnaceWorkshopPage.Armory)
+                    {
+                        _armoryPage += command == FurnaceWorkshopCommand.NextPage ? 1 : -1;
+                        _selectedWeapon = 0;
+                        _sellConfirming = false;
+                    }
+                    else if (_page == FurnaceWorkshopPage.Shop)
+                    {
+                        _shopPage += command == FurnaceWorkshopCommand.NextPage ? 1 : -1;
+                        _selectedOffer = 0;
+                        _buyConfirming = false;
+                    }
+
+                    break;
+                case FurnaceWorkshopCommand.CycleSort:
+                    if (_page == FurnaceWorkshopPage.Armory)
+                    {
+                        _armorySort = (FurnaceWeaponSort)(((int)_armorySort + 1) % 4);
+                        _armoryPage = 0;
+                        _selectedWeapon = 0;
+                        _sellConfirming = false;
+                    }
+
+                    break;
+                case FurnaceWorkshopCommand.ToggleEquip:
+                    ToggleEquip();
+                    break;
+                case FurnaceWorkshopCommand.Sell:
+                    SellSelected();
+                    break;
+                case FurnaceWorkshopCommand.CancelSell:
+                    _sellConfirming = false;
                     break;
                 case FurnaceWorkshopCommand.SelectRock:
                     if (_page == FurnaceWorkshopPage.Mine && _revealed.Count == 0 && argument >= 0 && argument < _rules.Rocks.Rocks.Count &&
@@ -353,6 +459,300 @@ namespace FurnaceRhythm.Behaviors
             CraftStarted?.Invoke(recipe.DisplayName);
         }
 
+        private FurnaceWeapon SelectedWeapon()
+        {
+            int index = _armoryPage * ArmoryPageSize + _selectedWeapon;
+            return _selectedWeapon >= 0 && index >= 0 && index < _armoryList.Count ? _armoryList[index] : null;
+        }
+
+        private void RefreshArmoryList(FurnaceCharacter character)
+        {
+            _armoryList.Clear();
+            if (character != null)
+                _armoryList.AddRange(FurnaceArmory.Sorted(character.Weapons, _armorySort));
+            int pages = Math.Max(1, (_armoryList.Count + ArmoryPageSize - 1) / ArmoryPageSize);
+            _armoryPage = Math.Max(0, Math.Min(pages - 1, _armoryPage));
+            int onPage = Math.Min(ArmoryPageSize, _armoryList.Count - _armoryPage * ArmoryPageSize);
+            if (onPage <= 0)
+                _selectedWeapon = -1;
+            else if (_selectedWeapon < 0 || _selectedWeapon >= onPage)
+                _selectedWeapon = Math.Max(0, Math.Min(onPage - 1, _selectedWeapon));
+        }
+
+        private void ToggleEquip()
+        {
+            FurnaceCharacter character = ActiveCharacter;
+            if (_page != FurnaceWorkshopPage.Armory || character == null)
+                return;
+            RefreshArmoryList(character);
+            FurnaceWeapon weapon = SelectedWeapon();
+            if (weapon == null)
+                return;
+            _sellConfirming = false;
+            bool changed = FurnaceArmory.IsEquipped(character, weapon.Id) ? FurnaceArmory.Unequip(character) : FurnaceArmory.Equip(character, weapon.Id);
+            if (!changed)
+                return;
+            _message = FurnaceArmory.IsEquipped(character, weapon.Id) ? weapon.DisplayName.ToUpperInvariant() + " EQUIPPED" : "UNEQUIPPED";
+            _saveDirty = true;
+            SaveIfDirty();
+        }
+
+        private void SellSelected()
+        {
+            FurnaceCharacter character = ActiveCharacter;
+            if (_page != FurnaceWorkshopPage.Armory || character == null)
+                return;
+            RefreshArmoryList(character);
+            FurnaceWeapon weapon = SelectedWeapon();
+            if (weapon == null)
+                return;
+            if (!_sellConfirming)
+            {
+                // Every sale is confirmed; an equipped weapon's confirmation says it will be unequipped.
+                _sellConfirming = true;
+                _message = string.Empty;
+                return;
+            }
+
+            _sellConfirming = false;
+            string name = weapon.DisplayName.ToUpperInvariant();
+            FurnaceSellStatus status = FurnaceArmory.Sell(character, weapon.Id, _rules.Sell, _rules.Materials, true, out long price);
+            switch (status)
+            {
+                case FurnaceSellStatus.Sold:
+                    _message = "SOLD " + name + " FOR " + price.ToString("N0") + " FORGE COINS";
+                    _saveDirty = true;
+                    SaveIfDirty();
+                    break;
+                case FurnaceSellStatus.WalletFull:
+                    _message = "YOUR COIN PURSE IS FULL";
+                    break;
+                default:
+                    _message = "THAT WEAPON IS NO LONGER IN YOUR RACK";
+                    break;
+            }
+        }
+
+        private void FillArmory(FurnaceWorkshopSnapshot s, FurnaceCharacter character)
+        {
+            RefreshArmoryList(character);
+            int start = _armoryPage * ArmoryPageSize;
+            int count = Math.Max(0, Math.Min(ArmoryPageSize, _armoryList.Count - start));
+            if (s.ArmoryEntries.Length != count)
+                s.ArmoryEntries = new FurnaceWorkshopArmoryEntry[count];
+            for (int index = 0; index < count; index++)
+            {
+                FurnaceWeapon weapon = _armoryList[start + index];
+                FurnaceWorkshopArmoryEntry entry = s.ArmoryEntries[index] ?? (s.ArmoryEntries[index] = new FurnaceWorkshopArmoryEntry());
+                entry.Id = weapon.Id;
+                entry.Name = weapon.DisplayName;
+                entry.Rarity = (int)weapon.Rarity;
+                entry.Quality = weapon.Quality;
+                entry.Equipped = FurnaceArmory.IsEquipped(character, weapon.Id);
+            }
+
+            s.ArmoryPage = _armoryPage;
+            s.ArmoryPageCount = Math.Max(1, (_armoryList.Count + ArmoryPageSize - 1) / ArmoryPageSize);
+            s.ArmorySort = _armorySort.ToString().ToUpperInvariant();
+            s.SelectedWeapon = _selectedWeapon;
+            FurnaceWeapon selected = SelectedWeapon();
+            if (selected == null)
+                s.Inspected = null;
+            else if (s.Inspected == null || s.Inspected.Id != selected.Id || s.Inspected.Equipped != FurnaceArmory.IsEquipped(character, selected.Id))
+                s.Inspected = ToView(selected);
+            s.SellConfirming = _sellConfirming;
+        }
+
+        // ---------------------------------------------------------------- Shop
+
+        private void RefreshShopList(FurnaceCharacter character)
+        {
+            _shopList.Clear();
+            if (character != null)
+            {
+                foreach (FurnaceShopOffer offer in FurnaceShop.Offers(FurnacePlayerStore.Account, character, _rules))
+                {
+                    if (offer.Category == _shopCategory)
+                        _shopList.Add(offer);
+                }
+            }
+
+            int pages = Math.Max(1, (_shopList.Count + ShopPageSize - 1) / ShopPageSize);
+            _shopPage = Math.Max(0, Math.Min(pages - 1, _shopPage));
+            int onPage = Math.Min(ShopPageSize, _shopList.Count - _shopPage * ShopPageSize);
+            _selectedOffer = onPage <= 0 ? -1 : Math.Max(0, Math.Min(onPage - 1, _selectedOffer));
+        }
+
+        private FurnaceShopOffer SelectedOffer()
+        {
+            int index = _shopPage * ShopPageSize + _selectedOffer;
+            return _selectedOffer >= 0 && index >= 0 && index < _shopList.Count ? _shopList[index] : null;
+        }
+
+        private void BuySelected()
+        {
+            FurnaceCharacter character = ActiveCharacter;
+            if (_page != FurnaceWorkshopPage.Shop || character == null)
+                return;
+            RefreshShopList(character);
+            FurnaceShopOffer offer = SelectedOffer();
+            if (offer == null)
+                return;
+            if (offer.State != FurnaceOfferState.Available)
+            {
+                _buyConfirming = false;
+                _message = Refusal(offer.State, offer.RequiredRank);
+                return;
+            }
+
+            if (!_buyConfirming)
+            {
+                // Every purchase is confirmed: the first press shows the price, the second spends it.
+                _buyConfirming = true;
+                _message = string.Empty;
+                return;
+            }
+
+            _buyConfirming = false;
+            FurnacePurchaseStatus status = FurnaceShop.Buy(FurnacePlayerStore.Account, character, _rules, offer.Id, out FurnaceShopOffer bought);
+            switch (status)
+            {
+                case FurnacePurchaseStatus.Bought:
+                    _message = "BOUGHT " + bought.Name.ToUpperInvariant() + " FOR " + bought.Price.ToString("N0") + " FORGE COINS" +
+                               (bought.Category == FurnaceShopCategory.Slots ? " · AWAKEN A NEW SMITH FROM THE PROFILE" : string.Empty);
+                    _saveDirty = true;
+                    SaveIfDirty();
+                    break;
+                case FurnacePurchaseStatus.CannotAfford:
+                    _message = Refusal(FurnaceOfferState.CannotAfford, 0);
+                    break;
+                case FurnacePurchaseStatus.RankTooLow:
+                    _message = Refusal(FurnaceOfferState.RankTooLow, offer.RequiredRank);
+                    break;
+                case FurnacePurchaseStatus.AlreadyOwned:
+                    _message = "YOU ALREADY HAVE THAT";
+                    break;
+                case FurnacePurchaseStatus.InventoryFull:
+                    _message = "NO ROOM FOR MORE OF THAT";
+                    break;
+                default:
+                    _message = "THAT IS NO LONGER FOR SALE";
+                    break;
+            }
+        }
+
+        private static string Refusal(FurnaceOfferState state, int rank)
+        {
+            switch (state)
+            {
+                case FurnaceOfferState.CannotAfford: return "NOT ENOUGH FORGE COINS";
+                case FurnaceOfferState.RankTooLow: return "REACH FORGE RANK " + rank + " TO BUY THIS";
+                case FurnaceOfferState.Owned: return "YOU ALREADY OWN THIS HAMMER";
+                case FurnaceOfferState.Unlocked: return "THIS SLOT IS ALREADY UNLOCKED";
+                default: return string.Empty;
+            }
+        }
+
+        private void EquipSelectedHammer()
+        {
+            FurnaceCharacter character = ActiveCharacter;
+            if (_page != FurnaceWorkshopPage.Shop || _shopCategory != FurnaceShopCategory.Hammers || character == null)
+                return;
+            RefreshShopList(character);
+            FurnaceShopOffer offer = SelectedOffer();
+            if (offer == null || character.EquippedHammerId == offer.ItemId)
+                return;
+            _buyConfirming = false;
+            if (!FurnaceShop.EquipHammer(character, _rules.Economy.Hammers, offer.ItemId))
+            {
+                _message = "BUY THIS HAMMER FIRST";
+                return;
+            }
+
+            _message = offer.Name.ToUpperInvariant() + " EQUIPPED";
+            _saveDirty = true;
+            SaveIfDirty();
+        }
+
+        private void FillShop(FurnaceWorkshopSnapshot s, FurnaceCharacter character)
+        {
+            RefreshShopList(character);
+            int start = _shopPage * ShopPageSize;
+            int count = Math.Max(0, Math.Min(ShopPageSize, _shopList.Count - start));
+            if (s.ShopOffers.Length != count)
+                s.ShopOffers = new FurnaceWorkshopOfferView[count];
+            for (int index = 0; index < count; index++)
+            {
+                FurnaceShopOffer offer = _shopList[start + index];
+                FurnaceWorkshopOfferView view = s.ShopOffers[index] ?? (s.ShopOffers[index] = new FurnaceWorkshopOfferView());
+                FillOffer(view, offer, character);
+            }
+
+            s.ShopCategory = (int)_shopCategory;
+            s.ShopPage = _shopPage;
+            s.ShopPageCount = Math.Max(1, (_shopList.Count + ShopPageSize - 1) / ShopPageSize);
+            s.SelectedOffer = _selectedOffer;
+            s.BuyConfirming = _buyConfirming;
+            s.Rank = character != null ? character.Progression.Rank : 1;
+        }
+
+        private void FillOffer(FurnaceWorkshopOfferView view, FurnaceShopOffer offer, FurnaceCharacter character)
+        {
+            view.Id = offer.Id;
+            view.Name = offer.Name;
+            view.Price = offer.Price;
+            view.State = (int)offer.State;
+            view.RequiredRank = offer.RequiredRank;
+            view.Held = 0;
+            view.Equipped = false;
+            view.Rarity = -1;
+            view.SecondTint = FurnaceTint.Default;
+            switch (offer.Category)
+            {
+                case FurnaceShopCategory.Rocks:
+                    _rules.Rocks.TryGet(offer.ItemId, out FurnaceRockDefinition rock);
+                    view.Held = character.Inventory.CountOf(offer.ItemId);
+                    view.Tint = rock != null ? rock.Tint : FurnaceTint.Default;
+                    view.Description = rock == null ? string.Empty
+                        : "BREAK IT IN THE MINE FOR " + rock.Rolls + " DRAWS\nCAN DROP " + DropNames(rock).ToUpperInvariant();
+                    break;
+                case FurnaceShopCategory.Materials:
+                    _rules.Materials.TryGet(offer.ItemId, out FurnaceMaterialDefinition material);
+                    view.Held = character.Inventory.CountOf(offer.ItemId);
+                    view.Tint = material != null ? material.Tint : FurnaceTint.Default;
+                    view.Rarity = material != null ? (int)material.Rarity : -1;
+                    view.Description = "ONE UNIT FOR WEAPON RECIPES\nWORTH " + (material != null ? material.BaseValue : 0) + " IN A SOLD WEAPON";
+                    break;
+                case FurnaceShopCategory.Hammers:
+                    _rules.Economy.Hammers.TryGet(offer.ItemId, out FurnaceHammerDefinition hammer);
+                    view.Equipped = character.EquippedHammerId == offer.ItemId;
+                    view.Rarity = hammer != null ? (int)hammer.Rarity : -1;
+                    view.Tint = hammer != null ? hammer.SparkColor : FurnaceTint.Default;
+                    view.SecondTint = hammer != null ? hammer.HeadTint : FurnaceTint.Default;
+                    view.Description = hammer == null ? string.Empty
+                        : hammer.Effect.ToUpperInvariant() + (hammer.CoinBonusPercent > 0 ? "\n+" + hammer.CoinBonusPercent + "% FORGE COINS FROM SHIFTS" : "\nLOOK ONLY") +
+                          (hammer.RequiredRank > 1 ? " · FORGE RANK " + hammer.RequiredRank : string.Empty);
+                    break;
+                case FurnaceShopCategory.Slots:
+                    view.Tint = "#7FB8D6";
+                    view.Description = "ROOM FOR ONE MORE SMITH ON THIS ACCOUNT\nAWAKEN THEM FROM THE PROFILE SCREEN";
+                    break;
+            }
+        }
+
+        private string DropNames(FurnaceRockDefinition rock)
+        {
+            StringBuilder builder = new StringBuilder();
+            foreach (FurnaceDropEntry drop in rock.Drops)
+            {
+                if (builder.Length > 0)
+                    builder.Append(", ");
+                builder.Append(_rules.NameOf(drop.MaterialId));
+            }
+
+            return builder.ToString();
+        }
+
         private void AcknowledgeResult()
         {
             if (_page != FurnaceWorkshopPage.CraftResult)
@@ -392,6 +792,8 @@ namespace FurnaceRhythm.Behaviors
             s.ResultTitle = _resultTitle;
             s.ResultDetail = _resultDetail;
             s.WeaponCount = character != null ? character.Weapons.Weapons.Count : 0;
+            s.WeaponCapacity = FurnaceWeaponCollection.MaxWeapons;
+            s.ForgeCoins = character != null ? character.Wallet.ForgeCoins : 0;
             if (s.Revealed.Length != _revealed.Count)
                 s.Revealed = _revealed.ToArray();
             else
@@ -403,6 +805,10 @@ namespace FurnaceRhythm.Behaviors
                 FillMaterials(s, character);
             if (_page == FurnaceWorkshopPage.Recipes)
                 FillRecipes(s, character);
+            if (_page == FurnaceWorkshopPage.Armory)
+                FillArmory(s, character);
+            if (_page == FurnaceWorkshopPage.Shop)
+                FillShop(s, character);
             FurnaceWorkshopEventBus.Publish(s);
         }
 
@@ -509,6 +915,10 @@ namespace FurnaceRhythm.Behaviors
                 Name = weapon.DisplayName, WeaponType = weapon.WeaponType, Rarity = (int)weapon.Rarity, Quality = weapon.Quality, Damage = weapon.Stats.Damage,
                 Durability = weapon.Stats.Durability, Weight = weapon.Stats.Weight, Element = weapon.Element, Tint = weapon.Tint,
                 Materials = Describe(materials),
+                Id = weapon.Id,
+                Equipped = FurnaceArmory.IsEquipped(ActiveCharacter, weapon.Id),
+                SellPrice = _rules.Sell.PriceOf(weapon, _rules.Materials),
+                Crafted = new DateTime(weapon.CreatedUtcTicks, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm"),
             };
         }
 

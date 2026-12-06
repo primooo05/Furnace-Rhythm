@@ -7345,6 +7345,7 @@ MonoBehaviour:
   art: {fileID: 11400000, guid: b776a8a86f717a047b2ca248578c024b, type: 2}
   legacyBillet: {fileID: 21300000, guid: 0c21f4a51eac53b4cb705e90f2dfe235, type: 3}
   raceCatalog: {fileID: 11400000, guid: dbea1ddd4535c734e8a7f22a8a9f7e0d, type: 2}
+  slotConfig: {fileID: 11400000, guid: 3163abd21da8a81429f349a9a1f3ab9a, type: 2}
   presentationParent: {fileID: 509476124}
 --- !u!114 &1829439849
 MonoBehaviour:

@@ -13,6 +13,10 @@ namespace FurnaceRhythm.Events
         Recipes = 2,
         /// <summary>The result of a finished craft.</summary>
         CraftResult = 3,
+        /// <summary>Owned weapons: inspect, equip, unequip, sell.</summary>
+        Armory = 4,
+        /// <summary>The shop: rocks, materials, hammer skins and character slots.</summary>
+        Shop = 5,
     }
 
     /// <summary>Commands from the workshop view.</summary>
@@ -38,6 +42,78 @@ namespace FurnaceRhythm.Events
         ShowMine = 8,
         /// <summary>Switch to the recipes page.</summary>
         ShowRecipes = 9,
+        /// <summary>Switch to the weapons page.</summary>
+        ShowArmory = 10,
+        /// <summary>Select the weapon at the argument's index on the current page.</summary>
+        SelectWeapon = 11,
+        /// <summary>Show the previous page of weapons.</summary>
+        PreviousPage = 12,
+        /// <summary>Show the next page of weapons.</summary>
+        NextPage = 13,
+        /// <summary>Switch to the next sort order.</summary>
+        CycleSort = 14,
+        /// <summary>Equip the selected weapon, or unequip it when it is equipped.</summary>
+        ToggleEquip = 15,
+        /// <summary>Ask to sell the selected weapon (first press) or confirm it (second press).</summary>
+        Sell = 16,
+        /// <summary>Withdraw the sale confirmation.</summary>
+        CancelSell = 17,
+        /// <summary>Switch to the shop.</summary>
+        ShowShop = 18,
+        /// <summary>Show the shop category at the argument's index (0 rocks, 1 materials, 2 hammers, 3 slots).</summary>
+        ShopCategory = 19,
+        /// <summary>Select the offer at the argument's index on the current shop page.</summary>
+        SelectOffer = 20,
+        /// <summary>Ask to buy the selected offer (first press) or confirm it (second press).</summary>
+        Buy = 21,
+        /// <summary>Withdraw the purchase confirmation.</summary>
+        CancelBuy = 22,
+        /// <summary>Equip the selected hammer, which must be owned.</summary>
+        EquipHammer = 23,
+    }
+
+    /// <summary>One shop offer as shown.</summary>
+    [Serializable]
+    public sealed class FurnaceWorkshopOfferView
+    {
+        /// <summary>Offer ID.</summary>
+        public string Id = string.Empty;
+        /// <summary>Name.</summary>
+        public string Name = string.Empty;
+        /// <summary>What it is and does, one or two lines.</summary>
+        public string Description = string.Empty;
+        /// <summary>Price in Forge Coins.</summary>
+        public long Price;
+        /// <summary>0 available, 1 cannot afford, 2 rank too low, 3 owned, 4 unlocked.</summary>
+        public int State;
+        /// <summary>Forge rank needed.</summary>
+        public int RequiredRank;
+        /// <summary>How many the character holds (rocks and materials).</summary>
+        public long Held;
+        /// <summary>Whether this is the equipped hammer.</summary>
+        public bool Equipped;
+        /// <summary>Rarity index 0–5, or -1 when it has none.</summary>
+        public int Rarity = -1;
+        /// <summary>Display color, #RRGGBB.</summary>
+        public string Tint = "#C6C8B5";
+        /// <summary>Second display color, #RRGGBB (a hammer's head).</summary>
+        public string SecondTint = "#C6C8B5";
+    }
+
+    /// <summary>One weapon in the weapons list.</summary>
+    [Serializable]
+    public sealed class FurnaceWorkshopArmoryEntry
+    {
+        /// <summary>Weapon ID.</summary>
+        public string Id = string.Empty;
+        /// <summary>Name.</summary>
+        public string Name = string.Empty;
+        /// <summary>Rarity index 0–5.</summary>
+        public int Rarity;
+        /// <summary>Quality 0–100.</summary>
+        public int Quality;
+        /// <summary>Whether it is equipped.</summary>
+        public bool Equipped;
     }
 
     /// <summary>One rock as shown.</summary>
@@ -122,6 +198,14 @@ namespace FurnaceRhythm.Events
         public string Tint = "#C6C8B5";
         /// <summary>Materials it was made from, as text.</summary>
         public string Materials = string.Empty;
+        /// <summary>Weapon ID.</summary>
+        public string Id = string.Empty;
+        /// <summary>Whether it is equipped.</summary>
+        public bool Equipped;
+        /// <summary>What it sells for, in Forge Coins.</summary>
+        public long SellPrice;
+        /// <summary>When it was crafted, as text.</summary>
+        public string Crafted = string.Empty;
     }
 
     /// <summary>Everything the workshop view draws. One instance is reused; views read it and never change it.</summary>
@@ -161,6 +245,38 @@ namespace FurnaceRhythm.Events
         public string ResultTitle = string.Empty;
         /// <summary>Result detail, such as the refund or the run reward.</summary>
         public string ResultDetail = string.Empty;
+        /// <summary>Forge Coins owned.</summary>
+        public long ForgeCoins;
+        /// <summary>Most weapons a character can keep.</summary>
+        public int WeaponCapacity;
+        /// <summary>The weapons on the current page.</summary>
+        public FurnaceWorkshopArmoryEntry[] ArmoryEntries = Array.Empty<FurnaceWorkshopArmoryEntry>();
+        /// <summary>Current page, from 0.</summary>
+        public int ArmoryPage;
+        /// <summary>Number of pages, at least 1.</summary>
+        public int ArmoryPageCount = 1;
+        /// <summary>Sort order name.</summary>
+        public string ArmorySort = string.Empty;
+        /// <summary>Selected index on the page, or -1.</summary>
+        public int SelectedWeapon = -1;
+        /// <summary>The selected weapon in detail, or null.</summary>
+        public FurnaceWorkshopWeaponView Inspected;
+        /// <summary>Whether a sale is waiting for confirmation.</summary>
+        public bool SellConfirming;
+        /// <summary>Shop category index (0 rocks, 1 materials, 2 hammers, 3 slots).</summary>
+        public int ShopCategory;
+        /// <summary>Offers on the current shop page.</summary>
+        public FurnaceWorkshopOfferView[] ShopOffers = Array.Empty<FurnaceWorkshopOfferView>();
+        /// <summary>Selected offer index on the page, or -1.</summary>
+        public int SelectedOffer = -1;
+        /// <summary>Current shop page, from 0.</summary>
+        public int ShopPage;
+        /// <summary>Number of shop pages in the category, at least 1.</summary>
+        public int ShopPageCount = 1;
+        /// <summary>Whether a purchase is waiting for confirmation.</summary>
+        public bool BuyConfirming;
+        /// <summary>The character's forge rank.</summary>
+        public int Rank = 1;
     }
 
     /// <summary>Connects the workshop controller with its view. Listeners unsubscribe in OnDisable.</summary>

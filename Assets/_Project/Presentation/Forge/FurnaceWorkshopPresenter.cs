@@ -32,7 +32,42 @@ namespace FurnaceRhythm.Presentation
         private GameObject _minePage;
         private GameObject _recipePage;
         private GameObject _resultPage;
+        private GameObject _armoryPage;
+        private Button[] _armoryButtons;
+        private TextMeshProUGUI[] _armoryLabels;
+        private TextMeshProUGUI _armoryHeader;
+        private TextMeshProUGUI _armoryPageText;
+        private TextMeshProUGUI _armoryEmpty;
+        private GameObject _armoryDetail;
+        private TextMeshProUGUI _armoryName;
+        private TextMeshProUGUI _armoryRarity;
+        private Image _armorySwatch;
+        private TextMeshProUGUI _armoryStats;
+        private TextMeshProUGUI _armoryStatus;
+        private TextMeshProUGUI _equipLabel;
+        private TextMeshProUGUI _sellLabel;
+        private Button _equipButton;
+        private GameObject _cancelSell;
         private TextMeshProUGUI _craftLabel;
+
+        private GameObject _shopPage;
+        private TextMeshProUGUI _shopHeader;
+        private TextMeshProUGUI[] _categoryLabels;
+        private Button[] _offerButtons;
+        private TextMeshProUGUI[] _offerLabels;
+        private TextMeshProUGUI _shopPageText;
+        private TextMeshProUGUI _shopEmpty;
+        private GameObject _shopDetail;
+        private TextMeshProUGUI _offerName;
+        private TextMeshProUGUI _offerKind;
+        private Image _offerSwatch;
+        private Image _offerHead;
+        private TextMeshProUGUI _offerText;
+        private Button _buyButton;
+        private TextMeshProUGUI _buyLabel;
+        private GameObject _equipHammer;
+        private GameObject _cancelBuy;
+        private TextMeshProUGUI _shopStatus;
 
         private Button[] _rockButtons;
         private TextMeshProUGUI[] _rockLabels;
@@ -118,6 +153,12 @@ namespace FurnaceRhythm.Presentation
                 case FurnaceWorkshopPage.CraftResult:
                     DrawResult(snapshot);
                     break;
+                case FurnaceWorkshopPage.Armory:
+                    DrawArmory(snapshot);
+                    break;
+                case FurnaceWorkshopPage.Shop:
+                    DrawShop(snapshot);
+                    break;
             }
 
             DrawCraftLabel();
@@ -139,10 +180,14 @@ namespace FurnaceRhythm.Presentation
             _minePage.SetActive(page == FurnaceWorkshopPage.Mine);
             _recipePage.SetActive(page == FurnaceWorkshopPage.Recipes);
             _resultPage.SetActive(page == FurnaceWorkshopPage.CraftResult);
+            _armoryPage.SetActive(page == FurnaceWorkshopPage.Armory);
+            _shopPage.SetActive(page == FurnaceWorkshopPage.Shop);
             _revealShowing = false;
             Button selected = page == FurnaceWorkshopPage.Mine ? _strikeButton
                 : page == FurnaceWorkshopPage.Recipes ? _craftButton
                 : page == FurnaceWorkshopPage.CraftResult ? _resultButton
+                : page == FurnaceWorkshopPage.Armory ? _equipButton
+                : page == FurnaceWorkshopPage.Shop ? _buyButton
                 : null;
             Select(selected);
         }
@@ -291,6 +336,118 @@ namespace FurnaceRhythm.Presentation
                                 weapon.Materials;
         }
 
+        private void DrawArmory(FurnaceWorkshopSnapshot s)
+        {
+            _armoryHeader.text = "<color=#F2C14E>FORGE COINS  " + s.ForgeCoins.ToString("N0") + "</color>      WEAPONS  " + s.WeaponCount + " / " +
+                                 s.WeaponCapacity;
+            for (int index = 0; index < _armoryButtons.Length; index++)
+            {
+                bool exists = index < s.ArmoryEntries.Length;
+                _armoryButtons[index].gameObject.SetActive(exists);
+                if (!exists)
+                    continue;
+                FurnaceWorkshopArmoryEntry entry = s.ArmoryEntries[index];
+                _armoryLabels[index].text = (index == s.SelectedWeapon ? "> " : string.Empty) + entry.Name.ToUpperInvariant() + "   ·   " +
+                                            Rarity(entry.Rarity) + "   ·   Q" + entry.Quality + (entry.Equipped ? "   ·   EQUIPPED" : string.Empty);
+                _armoryLabels[index].color = FurnaceForgeLook.RarityColor(entry.Rarity);
+            }
+
+            _armoryPageText.text = "PAGE " + (s.ArmoryPage + 1) + " / " + s.ArmoryPageCount + "      SORT: " + s.ArmorySort;
+            _armoryEmpty.gameObject.SetActive(s.ArmoryEntries.Length == 0);
+            FurnaceWorkshopWeaponView weapon = s.Inspected;
+            _armoryDetail.SetActive(weapon != null);
+            _armoryStatus.text = s.Message;
+            if (weapon == null)
+                return;
+            Color rarity = FurnaceForgeLook.RarityColor(weapon.Rarity);
+            _armoryName.text = weapon.Name.ToUpperInvariant();
+            _armoryName.color = rarity;
+            _armoryRarity.text = Rarity(weapon.Rarity) + "   ·   " + weapon.WeaponType.ToUpperInvariant() + "   ·   QUALITY " + weapon.Quality + " / 100";
+            _armoryRarity.color = rarity;
+            _armorySwatch.color = ToColor(weapon.Tint);
+            _armoryStats.text = "DAMAGE " + weapon.Damage + "     DURABILITY " + weapon.Durability + "     WEIGHT " + weapon.Weight +
+                                (weapon.Element.Length > 0 ? "\nELEMENT  " + weapon.Element.ToUpperInvariant() : string.Empty) + "\nMADE FROM  " +
+                                weapon.Materials + "\nCRAFTED  " + weapon.Crafted + "\nSELLS FOR  <color=#F2C14E>" + weapon.SellPrice.ToString("N0") +
+                                " FORGE COINS</color>" + (weapon.Equipped ? "\n<color=#4FD1C5>EQUIPPED</color>" : string.Empty);
+            if (s.SellConfirming)
+            {
+                _armoryStatus.text = weapon.Equipped
+                    ? "<color=#FF6B5B>THIS WEAPON IS EQUIPPED.</color> SELLING UNEQUIPS IT. SELL FOR " + weapon.SellPrice.ToString("N0") + " COINS?"
+                    : "SELL FOR " + weapon.SellPrice.ToString("N0") + " FORGE COINS? THIS CANNOT BE UNDONE.";
+            }
+
+            _equipLabel.text = weapon.Equipped ? "UNEQUIP" : "EQUIP";
+            _sellLabel.text = s.SellConfirming ? "CONFIRM SALE" : "SELL";
+            _cancelSell.SetActive(s.SellConfirming);
+        }
+
+        private static readonly string[] _categoryNames = { "ROCKS", "MATERIALS", "HAMMERS", "SLOTS" };
+
+        private void DrawShop(FurnaceWorkshopSnapshot s)
+        {
+            _shopHeader.text = "<color=#F2C14E>FORGE COINS  " + s.ForgeCoins.ToString("N0") + "</color>      FORGE RANK  " + s.Rank;
+            for (int index = 0; index < _categoryLabels.Length; index++)
+            {
+                bool active = index == s.ShopCategory;
+                _categoryLabels[index].text = (active ? "> " : string.Empty) + _categoryNames[index];
+                _categoryLabels[index].color = active ? FurnaceRhythmPalette.SafetyOrange : FurnaceRhythmPalette.IndustrialCream;
+            }
+
+            for (int index = 0; index < _offerButtons.Length; index++)
+            {
+                bool exists = index < s.ShopOffers.Length;
+                _offerButtons[index].gameObject.SetActive(exists);
+                if (!exists)
+                    continue;
+                FurnaceWorkshopOfferView offer = s.ShopOffers[index];
+                _offerLabels[index].text = (index == s.SelectedOffer ? "> " : string.Empty) + offer.Name.ToUpperInvariant() + "   ·   " + OfferState(offer);
+                _offerLabels[index].color = offer.State == 0 || offer.State == 3 || offer.State == 4
+                    ? (offer.Rarity >= 0 ? FurnaceForgeLook.RarityColor(offer.Rarity) : FurnaceRhythmPalette.IndustrialCream)
+                    : FurnaceUi.Caption;
+            }
+
+            _shopPageText.text = "PAGE " + (s.ShopPage + 1) + " / " + s.ShopPageCount;
+            _shopEmpty.gameObject.SetActive(s.ShopOffers.Length == 0);
+            _shopEmpty.text = s.HasCharacter ? "NOTHING FOR SALE HERE" : "CHOOSE A SMITH FROM THE MAIN MENU TO SHOP";
+            FurnaceWorkshopOfferView selected = s.SelectedOffer >= 0 && s.SelectedOffer < s.ShopOffers.Length ? s.ShopOffers[s.SelectedOffer] : null;
+            _shopDetail.SetActive(selected != null);
+            _shopStatus.text = s.Message;
+            if (selected == null)
+                return;
+
+            bool hammer = s.ShopCategory == 2;
+            _offerName.text = selected.Name.ToUpperInvariant();
+            _offerName.color = selected.Rarity >= 0 ? FurnaceForgeLook.RarityColor(selected.Rarity) : FurnaceRhythmPalette.IndustrialCream;
+            _offerKind.text = (selected.Rarity >= 0 ? Rarity(selected.Rarity) + "   ·   " : string.Empty) + _categoryNames[Mathf.Clamp(s.ShopCategory, 0, 3)];
+            _offerKind.color = _offerName.color;
+            _offerSwatch.color = ToColor(selected.Tint);
+            _offerHead.gameObject.SetActive(hammer);
+            _offerHead.color = ToColor(selected.SecondTint);
+            string owned = selected.State == 3 ? (selected.Equipped ? "<color=#4FD1C5>EQUIPPED</color>" : "<color=#4FD1C5>OWNED</color>")
+                : selected.State == 4 ? "<color=#4FD1C5>UNLOCKED</color>"
+                : "PRICE  <color=#F2C14E>" + selected.Price.ToString("N0") + " FORGE COINS</color>";
+            _offerText.text = selected.Description + "\n\n" + owned +
+                              (s.ShopCategory <= 1 ? "\nYOU HAVE  " + selected.Held : string.Empty);
+            bool canBuy = selected.State == 0 || selected.State == 1 || selected.State == 2;
+            _buyButton.gameObject.SetActive(canBuy);
+            _buyLabel.text = s.BuyConfirming ? "CONFIRM PURCHASE" : "BUY";
+            _cancelBuy.SetActive(s.BuyConfirming);
+            _equipHammer.SetActive(hammer && selected.State == 3 && !selected.Equipped);
+            if (s.BuyConfirming)
+                _shopStatus.text = "BUY " + selected.Name.ToUpperInvariant() + " FOR " + selected.Price.ToString("N0") + " FORGE COINS?";
+        }
+
+        private static string OfferState(FurnaceWorkshopOfferView offer)
+        {
+            switch (offer.State)
+            {
+                case 2: return "RANK " + offer.RequiredRank;
+                case 3: return offer.Equipped ? "EQUIPPED" : "OWNED";
+                case 4: return "UNLOCKED";
+                default: return offer.Price.ToString("N0") + " COINS";
+            }
+        }
+
         private static string Storeroom(FurnaceWorkshopSnapshot s)
         {
             StringBuilder text = new StringBuilder("STOREROOM\n");
@@ -327,6 +484,8 @@ namespace FurnaceRhythm.Presentation
             BuildMine(root);
             BuildRecipes(root);
             BuildResult(root);
+            BuildArmory(root);
+            BuildShop(root);
 
             _craftLabel = FurnaceUi.Text(root, "Craft Label", string.Empty, 18f, FurnaceRhythmPalette.ElectricCyan);
             _craftLabel.characterSpacing = 3f;
@@ -369,9 +528,11 @@ namespace FurnaceRhythm.Presentation
         private void Tabs(RectTransform panel, float y)
         {
             Color slate = FurnaceRhythmPalette.SlateMachinery;
-            Button(panel, "MINE ROCKS", slate, new Vector2(-440f, y), FurnaceWorkshopCommand.ShowMine, 0, 400f, out _);
-            Button(panel, "CRAFT A WEAPON", slate, new Vector2(0f, y), FurnaceWorkshopCommand.ShowRecipes, 0, 400f, out _);
-            Button(panel, "BACK TO THE FORGE", slate, new Vector2(440f, y), FurnaceWorkshopCommand.Close, 0, 400f, out _);
+            Button(panel, "MINE ROCKS", slate, new Vector2(-628f, y), FurnaceWorkshopCommand.ShowMine, 0, 290f, out _);
+            Button(panel, "CRAFT A WEAPON", slate, new Vector2(-314f, y), FurnaceWorkshopCommand.ShowRecipes, 0, 290f, out _);
+            Button(panel, "WEAPONS", slate, new Vector2(0f, y), FurnaceWorkshopCommand.ShowArmory, 0, 290f, out _);
+            Button(panel, "SHOP", slate, new Vector2(314f, y), FurnaceWorkshopCommand.ShowShop, 0, 290f, out _);
+            Button(panel, "BACK TO THE FORGE", slate, new Vector2(628f, y), FurnaceWorkshopCommand.Close, 0, 290f, out _);
         }
 
         private void BuildMine(RectTransform root)
@@ -455,6 +616,98 @@ namespace FurnaceRhythm.Presentation
             _recipeStoreroom = Label(panel, "Storeroom", new Vector2(680f, 100f), new Vector2(240f, 420f), 19f);
             Tabs(panel, -400f);
             _recipePage.SetActive(false);
+        }
+
+        private void BuildArmory(RectTransform root)
+        {
+            RectTransform panel = Page(root, "Armory", new Vector2(1680f, 940f), "WEAPONS", out _armoryPage);
+            Color slate = FurnaceRhythmPalette.SlateMachinery;
+            _armoryHeader = Label(panel, "Header", new Vector2(0f, 340f), new Vector2(1500f, 34f), 22f, TextAlignmentOptions.Center);
+
+            _armoryButtons = new Button[8];
+            _armoryLabels = new TextMeshProUGUI[8];
+            for (int index = 0; index < _armoryButtons.Length; index++)
+            {
+                _armoryButtons[index] = Button(panel, "Weapon " + index, slate, new Vector2(-420f, 270f - index * 70f), FurnaceWorkshopCommand.SelectWeapon,
+                    index, 720f, out _armoryLabels[index]);
+                _armoryLabels[index].fontSize = 18f;
+                _armoryLabels[index].characterSpacing = 2f;
+            }
+
+            _armoryEmpty = Label(panel, "Empty", new Vector2(-420f, 200f), new Vector2(700f, 80f), 20f, TextAlignmentOptions.Center);
+            _armoryEmpty.color = FurnaceUi.Caption;
+            _armoryEmpty.text = "NO WEAPONS YET\nCRAFT ONE FROM YOUR MATERIALS";
+            Button(panel, "PREV", slate, new Vector2(-690f, -300f), FurnaceWorkshopCommand.PreviousPage, 0, 180f, out _);
+            Button(panel, "NEXT", slate, new Vector2(-150f, -300f), FurnaceWorkshopCommand.NextPage, 0, 180f, out _);
+            Button(panel, "SORT", slate, new Vector2(-420f, -300f), FurnaceWorkshopCommand.CycleSort, 0, 260f, out _);
+            _armoryPageText = Label(panel, "Page", new Vector2(-420f, -350f), new Vector2(720f, 28f), 16f, TextAlignmentOptions.Center);
+            _armoryPageText.color = FurnaceUi.Caption;
+
+            RectTransform detail = FurnaceUi.Rect(panel, "Detail");
+            FurnaceUi.Center(detail, new Vector2(420f, 0f), new Vector2(700f, 800f));
+            _armoryDetail = detail.gameObject;
+            _armoryName = Label(detail, "Name", new Vector2(0f, 270f), new Vector2(680f, 50f), 34f, TextAlignmentOptions.Center);
+            _armoryRarity = Label(detail, "Rarity", new Vector2(0f, 222f), new Vector2(680f, 30f), 19f, TextAlignmentOptions.Center);
+            _armorySwatch = FurnaceUi.Image(detail, "Swatch", _source.Chamfer, Color.white, true, 1f);
+            FurnaceUi.Center(_armorySwatch.rectTransform, new Vector2(0f, 185f), new Vector2(360f, 18f));
+            _armoryStats = Label(detail, "Stats", new Vector2(0f, 60f), new Vector2(680f, 210f), 20f, TextAlignmentOptions.Top);
+            _equipButton = Button(detail, "Equip", FurnaceRhythmPalette.ElectricCyan, new Vector2(-170f, -150f), FurnaceWorkshopCommand.ToggleEquip, 0, 300f,
+                out _equipLabel);
+            Button(detail, "Sell", FurnaceRhythmPalette.SafetyOrange, new Vector2(170f, -150f), FurnaceWorkshopCommand.Sell, 0, 300f, out _sellLabel);
+            _cancelSell = Button(detail, "KEEP IT", slate, new Vector2(170f, -225f), FurnaceWorkshopCommand.CancelSell, 0, 300f, out _).gameObject;
+            _armoryStatus = Label(panel, "Status", new Vector2(420f, -300f), new Vector2(700f, 60f), 18f, TextAlignmentOptions.Center);
+            Tabs(panel, -400f);
+            _armoryPage.SetActive(false);
+        }
+
+        private void BuildShop(RectTransform root)
+        {
+            RectTransform panel = Page(root, "Shop", new Vector2(1680f, 940f), "SHOP", out _shopPage);
+            Color slate = FurnaceRhythmPalette.SlateMachinery;
+            _shopHeader = Label(panel, "Header", new Vector2(0f, 340f), new Vector2(1500f, 34f), 22f, TextAlignmentOptions.Center);
+
+            _categoryLabels = new TextMeshProUGUI[_categoryNames.Length];
+            for (int index = 0; index < _categoryLabels.Length; index++)
+            {
+                Button(panel, _categoryNames[index], slate, new Vector2(-702f + index * 188f, 268f), FurnaceWorkshopCommand.ShopCategory, index, 176f,
+                    out _categoryLabels[index]);
+                _categoryLabels[index].fontSize = 18f;
+            }
+
+            _offerButtons = new Button[6];
+            _offerLabels = new TextMeshProUGUI[6];
+            for (int index = 0; index < _offerButtons.Length; index++)
+            {
+                _offerButtons[index] = Button(panel, "Offer " + index, slate, new Vector2(-420f, 185f - index * 70f), FurnaceWorkshopCommand.SelectOffer,
+                    index, 720f, out _offerLabels[index]);
+                _offerLabels[index].fontSize = 18f;
+                _offerLabels[index].characterSpacing = 2f;
+            }
+
+            _shopEmpty = Label(panel, "Empty", new Vector2(-420f, 120f), new Vector2(700f, 80f), 20f, TextAlignmentOptions.Center);
+            _shopEmpty.color = FurnaceUi.Caption;
+            Button(panel, "PREV", slate, new Vector2(-600f, -300f), FurnaceWorkshopCommand.PreviousPage, 0, 180f, out _);
+            Button(panel, "NEXT", slate, new Vector2(-240f, -300f), FurnaceWorkshopCommand.NextPage, 0, 180f, out _);
+            _shopPageText = Label(panel, "Page", new Vector2(-420f, -300f), new Vector2(180f, 28f), 16f, TextAlignmentOptions.Center);
+            _shopPageText.color = FurnaceUi.Caption;
+
+            RectTransform detail = FurnaceUi.Rect(panel, "Detail");
+            FurnaceUi.Center(detail, new Vector2(420f, 0f), new Vector2(700f, 800f));
+            _shopDetail = detail.gameObject;
+            _offerName = Label(detail, "Name", new Vector2(0f, 270f), new Vector2(680f, 50f), 34f, TextAlignmentOptions.Center);
+            _offerKind = Label(detail, "Kind", new Vector2(0f, 222f), new Vector2(680f, 30f), 19f, TextAlignmentOptions.Center);
+            _offerHead = FurnaceUi.Image(detail, "Hammer Head", _source.Chamfer, Color.white, true, 1f);
+            FurnaceUi.Center(_offerHead.rectTransform, new Vector2(-200f, 185f), new Vector2(60f, 60f));
+            _offerSwatch = FurnaceUi.Image(detail, "Swatch", _source.Chamfer, Color.white, true, 1f);
+            FurnaceUi.Center(_offerSwatch.rectTransform, new Vector2(0f, 185f), new Vector2(300f, 18f));
+            _offerText = Label(detail, "Text", new Vector2(0f, 40f), new Vector2(680f, 230f), 20f, TextAlignmentOptions.Top);
+            _buyButton = Button(detail, "Buy", FurnaceRhythmPalette.SafetyOrange, new Vector2(170f, -150f), FurnaceWorkshopCommand.Buy, 0, 300f, out _buyLabel);
+            _equipHammer = Button(detail, "EQUIP HAMMER", FurnaceRhythmPalette.ElectricCyan, new Vector2(-170f, -150f), FurnaceWorkshopCommand.EquipHammer, 0,
+                300f, out _).gameObject;
+            _cancelBuy = Button(detail, "NOT NOW", slate, new Vector2(170f, -225f), FurnaceWorkshopCommand.CancelBuy, 0, 300f, out _).gameObject;
+            _shopStatus = Label(panel, "Status", new Vector2(420f, -300f), new Vector2(700f, 60f), 18f, TextAlignmentOptions.Center);
+            Tabs(panel, -400f);
+            _shopPage.SetActive(false);
         }
 
         private void BuildResult(RectTransform root)
