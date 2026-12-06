@@ -26,6 +26,9 @@ namespace FurnaceRhythm.EditorTools
         public const string ForgeSceneName = "FurnaceRhythmForge";
         /// <summary>Path of the forge config asset.</summary>
         public const string ConfigPath = "Assets/_Project/Config/FurnaceForgeConfig.asset";
+
+        /// <summary>Where the workshop config lives.</summary>
+        public const string WorkshopConfigPath = "Assets/_Project/Config/FurnaceWorkshopConfig.asset";
         private const string _tuningPath = "Assets/_Project/Config/FurnaceRhythmTuning.asset";
         private const string _artPath = "Assets/_Project/Config/FurnaceRhythmArt.asset";
 
@@ -38,6 +41,7 @@ namespace FurnaceRhythm.EditorTools
                 return "cancelled";
 
             EnsureConfig();
+            EnsureWorkshopConfig();
             FurnaceMenuArt menuArt = FurnaceMenuArtGenerator.EnsureArt();
             if (menuArt == null)
                 return "missing menu art";
@@ -48,6 +52,7 @@ namespace FurnaceRhythm.EditorTools
             // A new scene unloads unreferenced assets: load everything the scene will reference afterwards.
             menuArt = FurnaceMenuArtGenerator.EnsureArt();
             FurnaceForgeConfig config = AssetDatabase.LoadAssetAtPath<FurnaceForgeConfig>(ConfigPath);
+            FurnaceWorkshopConfig workshopConfig = AssetDatabase.LoadAssetAtPath<FurnaceWorkshopConfig>(WorkshopConfigPath);
             FurnaceRhythmArt art = AssetDatabase.LoadAssetAtPath<FurnaceRhythmArt>(_artPath);
             FurnaceRhythmTuning tuning = AssetDatabase.LoadAssetAtPath<FurnaceRhythmTuning>(_tuningPath);
             FurnaceRaceCatalog catalog = AssetDatabase.LoadAssetAtPath<FurnaceRaceCatalog>(FurnaceRaceAssetBuilder.CatalogPath);
@@ -79,8 +84,10 @@ namespace FurnaceRhythm.EditorTools
             GameObject game = new GameObject("Forge Game");
             game.transform.SetParent(managers.transform, false);
             game.AddComponent<FurnaceForgeController>();
+            game.AddComponent<FurnaceWorkshopController>();
             FurnaceForgeGame root = game.AddComponent<FurnaceForgeGame>();
             root.Configure(config, art, tuning != null ? tuning.HotBilletSprite : null, catalog, ui.transform);
+            root.ConfigureWorkshop(workshopConfig);
             EditorUtility.SetDirty(root);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -121,6 +128,68 @@ namespace FurnaceRhythm.EditorTools
             AssetDatabase.CreateAsset(config, ConfigPath);
             AssetDatabase.SaveAssets();
             return config;
+        }
+
+        /// <summary>Creates the workshop config from the built-in workshop when it does not exist. An existing config is never overwritten.</summary>
+        /// <returns>The config asset.</returns>
+        public static FurnaceWorkshopConfig EnsureWorkshopConfig()
+        {
+            FurnaceWorkshopConfig config = AssetDatabase.LoadAssetAtPath<FurnaceWorkshopConfig>(WorkshopConfigPath);
+            if (config != null)
+                return config;
+
+            FurnaceWorkshopRules rules = FurnaceDefaultWorkshop.CreateRules();
+            List<FurnaceWorkshopConfig.Material> materials = new List<FurnaceWorkshopConfig.Material>();
+            foreach (FurnaceMaterialDefinition material in rules.Materials.Materials)
+            {
+                materials.Add(new FurnaceWorkshopConfig.Material
+                {
+                    id = material.Id, displayName = material.DisplayName, rarity = (int)material.Rarity, baseValue = material.BaseValue,
+                    damage = material.Contribution.Damage, durability = material.Contribution.Durability, weight = material.Contribution.Weight,
+                    element = material.Element, tint = material.Tint
+                });
+            }
+
+            List<FurnaceWorkshopConfig.Rock> rocks = new List<FurnaceWorkshopConfig.Rock>();
+            foreach (FurnaceRockDefinition rock in rules.Rocks.Rocks)
+            {
+                List<FurnaceWorkshopConfig.Drop> drops = new List<FurnaceWorkshopConfig.Drop>();
+                foreach (FurnaceDropEntry drop in rock.Drops)
+                    drops.Add(new FurnaceWorkshopConfig.Drop
+                    {
+                        materialId = drop.MaterialId, weight = (float)drop.Weight, minQuantity = drop.MinQuantity, maxQuantity = drop.MaxQuantity
+                    });
+                rocks.Add(new FurnaceWorkshopConfig.Rock
+                {
+                    id = rock.Id, displayName = rock.DisplayName, price = rock.Price, rolls = rock.Rolls, hitsToBreak = rock.HitsToBreak, drops = drops.ToArray(),
+                    tint = rock.Tint
+                });
+            }
+
+            List<FurnaceWorkshopConfig.Recipe> recipes = new List<FurnaceWorkshopConfig.Recipe>();
+            foreach (FurnaceWeaponRecipe recipe in rules.Recipes)
+            {
+                recipes.Add(new FurnaceWorkshopConfig.Recipe
+                {
+                    id = recipe.Id, displayName = recipe.DisplayName, weaponType = recipe.WeaponType, materials = ToAmounts(recipe.Requirements),
+                    baseDamage = recipe.BaseStats.Damage, baseDurability = recipe.BaseStats.Durability, baseWeight = recipe.BaseStats.Weight,
+                    requiredRank = recipe.RequiredRank
+                });
+            }
+
+            config = ScriptableObject.CreateInstance<FurnaceWorkshopConfig>();
+            config.SetCatalogs(materials.ToArray(), rocks.ToArray(), recipes.ToArray(), ToAmounts(rules.StarterKit), ToAmounts(rules.RunReward));
+            AssetDatabase.CreateAsset(config, WorkshopConfigPath);
+            AssetDatabase.SaveAssets();
+            return config;
+        }
+
+        private static FurnaceWorkshopConfig.Amount[] ToAmounts(IReadOnlyList<FurnaceItemCount> items)
+        {
+            FurnaceWorkshopConfig.Amount[] amounts = new FurnaceWorkshopConfig.Amount[items.Count];
+            for (int index = 0; index < amounts.Length; index++)
+                amounts[index] = new FurnaceWorkshopConfig.Amount { itemId = items[index].ItemId, count = items[index].Count };
+            return amounts;
         }
 
         private static FurnaceForgeConfig.Stage ToStage(FurnaceRhythmRecipe recipe, double bpm, double cueSpeed, double[] odds)

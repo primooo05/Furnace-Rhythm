@@ -779,15 +779,17 @@ namespace FurnaceRhythm.Presentation
             Color slate = FurnaceRhythmPalette.SlateMachinery;
             Color cyan = FurnaceRhythmPalette.ElectricCyan;
 
-            _idle = NewOverlay(root, "Shift Start", new Vector2(980f, 640f), "THE FORGE IS HOT", out RectTransform idle);
+            _idle = NewOverlay(root, "Shift Start", new Vector2(980f, 800f), "THE FORGE IS HOT", out RectTransform idle);
             _idleList = Body(idle, "Workpieces", -110f, new Vector2(860f, 220f), 21f);
             _idleList.text = "FIVE WORKPIECES, EACH FASTER THAN THE LAST.\nPLAY EACH PHRASE ON THE BEAT; THE FORGE ANSWERS.\n" +
                              "FIVE CLEAN PHRASES IN A ROW LIGHT FORGE FEVER.\nEVERY FINISHED WORKPIECE FORGES ONE CARD.";
-            _idle.Default = Button(idle, "BEGIN SHIFT", orange, new Vector2(0f, -100f), FurnaceForgeCommand.StartRun, 420f);
-            Button(idle, "CALIBRATE", slate, new Vector2(-220f, -190f), FurnaceForgeCommand.OpenCalibration);
-            Button(idle, "REPLAY TUTORIAL", slate, new Vector2(220f, -190f), FurnaceForgeCommand.ReplayTutorial);
-            Button(idle, "COLLECTION", slate, new Vector2(-220f, -270f), FurnaceForgeCommand.OpenCollection);
-            Button(idle, "MAIN MENU", slate, new Vector2(220f, -270f), FurnaceForgeCommand.MainMenu);
+            _idle.Default = Button(idle, "BEGIN SHIFT", orange, new Vector2(0f, -50f), FurnaceForgeCommand.StartRun, 420f);
+            Button(idle, "MINE ROCKS", cyan, new Vector2(-220f, -135f), FurnaceForgeCommand.OpenMine);
+            Button(idle, "CRAFT A WEAPON", cyan, new Vector2(220f, -135f), FurnaceForgeCommand.OpenRecipes);
+            Button(idle, "CALIBRATE", slate, new Vector2(-220f, -215f), FurnaceForgeCommand.OpenCalibration);
+            Button(idle, "REPLAY TUTORIAL", slate, new Vector2(220f, -215f), FurnaceForgeCommand.ReplayTutorial);
+            Button(idle, "COLLECTION", slate, new Vector2(-220f, -295f), FurnaceForgeCommand.OpenCollection);
+            Button(idle, "MAIN MENU", slate, new Vector2(220f, -295f), FurnaceForgeCommand.MainMenu);
 
             _intro = NewOverlay(root, "Tutorial Intro", new Vector2(1180f, 600f), "LEARN THE FORGE", out RectTransform intro);
             _introText = Body(intro, "Explanation", -100f, new Vector2(1060f, 120f));

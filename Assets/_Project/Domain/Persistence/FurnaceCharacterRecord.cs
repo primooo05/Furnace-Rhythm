@@ -30,5 +30,13 @@ namespace FurnaceRhythm.Domain
         public FurnaceRewardRecord[] Rewards;
         /// <summary>Named counters for future stats.</summary>
         public FurnaceCountRecord[] Counters;
+        /// <summary>Crafted weapons (save version 4).</summary>
+        public FurnaceWeaponRecord[] Weapons;
+        /// <summary>Whether <see cref="PendingCraft"/> holds a craft (save version 4).</summary>
+        public bool HasPendingCraft;
+        /// <summary>The craft in progress, when <see cref="HasPendingCraft"/> is set (save version 4).</summary>
+        public FurnacePendingCraftRecord PendingCraft;
+        /// <summary>Whether the workshop starter kit was given (save version 4).</summary>
+        public bool StarterKitGranted;
     }
 }

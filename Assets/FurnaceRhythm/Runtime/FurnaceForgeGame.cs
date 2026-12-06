@@ -17,6 +17,7 @@ namespace FurnaceRhythm
     public sealed class FurnaceForgeGame : MonoBehaviour
     {
         [SerializeField] private FurnaceForgeConfig config;
+        [SerializeField] private FurnaceWorkshopConfig workshopConfig;
         [SerializeField] private FurnaceRhythmArt art;
         [Tooltip("Legacy billet sprite, used when the art asset has no split stage.")]
         [SerializeField] private Sprite legacyBillet;
@@ -29,6 +30,7 @@ namespace FurnaceRhythm
             view.transform.SetParent(presentationParent != null ? presentationParent : transform, false);
             view.SetActive(false);
             view.AddComponent<FurnaceForgePresenter>().Configure(art, legacyBillet);
+            view.AddComponent<FurnaceWorkshopPresenter>().Configure(art, legacyBillet);
             view.SetActive(true);
 
             if (FindAnyObjectByType<FurnaceForgeAudio>() == null)
@@ -37,6 +39,11 @@ namespace FurnaceRhythm
             FurnaceForgeController controller = GetComponent<FurnaceForgeController>();
             if (controller == null)
                 controller = gameObject.AddComponent<FurnaceForgeController>();
+
+            FurnaceWorkshopController workshop = GetComponent<FurnaceWorkshopController>();
+            if (workshop == null)
+                workshop = gameObject.AddComponent<FurnaceWorkshopController>();
+            workshop.Initialize(FurnaceWorkshopConfigMapper.Map(workshopConfig));
 
             FurnaceForgeConfigMapper.Map(config, out FurnaceForgeRules runRules, out FurnaceForgeRules tutorialRules);
             FurnaceRaceModifiers modifiers = FurnaceRaceCatalogMapper.ActiveCharacterModifiers(FurnaceRaceCatalogMapper.ToRoster(raceCatalog));
@@ -52,10 +59,17 @@ namespace FurnaceRhythm
         public void Configure(FurnaceForgeConfig forgeConfig, FurnaceRhythmArt gameplayArt, Sprite billet, FurnaceRaceCatalog catalog, Transform parent)
         {
             config = forgeConfig;
+            presentationParent = parent;
             art = gameplayArt;
             legacyBillet = billet;
             raceCatalog = catalog;
-            presentationParent = parent;
+        }
+
+        /// <summary>Assigns the workshop data before the scene is saved.</summary>
+        /// <param name="workshop">Workshop data, or null for the built-in workshop.</param>
+        public void ConfigureWorkshop(FurnaceWorkshopConfig workshop)
+        {
+            workshopConfig = workshop;
         }
     }
 

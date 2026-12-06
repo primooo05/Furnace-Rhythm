@@ -26,7 +26,9 @@ namespace FurnaceRhythm.Events
         /// <summary>Calibration screen.</summary>
         Calibration = 10,
         /// <summary>The character's card collection.</summary>
-        Collection = 11
+        Collection = 11,
+        /// <summary>The workshop (mining, weapon recipes or a craft result) is showing; its own view draws it.</summary>
+        Workshop = 12
     }
 
     /// <summary>What a phrase position shows. Mirrors the domain outcome plus the not-yet-judged state.</summary>
@@ -82,7 +84,11 @@ namespace FurnaceRhythm.Events
         /// <summary>Open the card collection.</summary>
         OpenCollection = 16,
         /// <summary>Close the card collection.</summary>
-        CloseCollection = 17
+        CloseCollection = 17,
+        /// <summary>Open the workshop on the rocks.</summary>
+        OpenMine = 18,
+        /// <summary>Open the workshop on the weapon recipes.</summary>
+        OpenRecipes = 19
     }
 
     /// <summary>Kinds of one-shot feedback cues for audio and effects.</summary>

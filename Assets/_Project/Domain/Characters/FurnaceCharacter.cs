@@ -40,6 +40,7 @@ namespace FurnaceRhythm.Domain
             Progression = progression ?? new FurnaceCharacterProgression();
             Cards = new FurnaceCardCollection();
             Rewards = new FurnaceRewardLedger();
+            Weapons = new FurnaceWeaponCollection();
             EquippedWeaponId = string.Empty;
             EquippedHammerId = StarterHammerId;
         }
@@ -66,6 +67,22 @@ namespace FurnaceRhythm.Domain
         public FurnaceRewardLedger Rewards { get; }
         /// <summary>Gets forge experience and rank.</summary>
         public FurnaceCharacterProgression Progression { get; }
+        /// <summary>Gets crafted weapons. Separate from cards and from stacked inventory items.</summary>
+        public FurnaceWeaponCollection Weapons { get; }
+        /// <summary>Gets the craft whose materials are used up and whose run has not finished, or null.</summary>
+        public FurnacePendingCraft PendingCraft { get; private set; }
+        /// <summary>Gets whether the one-time workshop starter kit was given.</summary>
+        public bool StarterKitGranted { get; private set; }
+
+        internal void SetPendingCraft(FurnacePendingCraft craft)
+        {
+            PendingCraft = craft;
+        }
+
+        internal void MarkStarterKitGranted()
+        {
+            StarterKitGranted = true;
+        }
 
         /// <summary>Records a completed shift: lifetime stats and the experience it earns.</summary>
         /// <param name="score">Final score; not negative.</param>

@@ -97,6 +97,13 @@ namespace FurnaceRhythm.Presentation
         public static Button BuildButton(RectTransform parent, FurnaceRhythmArtSource art, string label, Color accent, Vector2 position, Vector2 size,
             FurnaceForgeCommand command, out TextMeshProUGUI text)
         {
+            return BuildButton(parent, art, label, accent, position, size, () => FurnaceForgeEventBus.Request(command), out text);
+        }
+
+        /// <summary>Builds a chamfered button that runs an action when clicked.</summary>
+        public static Button BuildButton(RectTransform parent, FurnaceRhythmArtSource art, string label, Color accent, Vector2 position, Vector2 size,
+            System.Action onClick, out TextMeshProUGUI text)
+        {
             Image frame = FurnaceUi.Image(parent, label + " Button", art.Chamfer, accent, true, 1.8f);
             frame.raycastTarget = true;
             FurnaceUi.Center(frame.rectTransform, position, size);
@@ -116,7 +123,7 @@ namespace FurnaceRhythm.Presentation
             colors.disabledColor = new Color32(0x16, 0x22, 0x28, 0xFF);
             colors.fadeDuration = 0.06f;
             button.colors = colors;
-            button.onClick.AddListener(() => FurnaceForgeEventBus.Request(command));
+            button.onClick.AddListener(() => onClick());
             return button;
         }
 

@@ -105,6 +105,7 @@ namespace FurnaceRhythm.Behaviors
         private int _segmentKey = int.MinValue;
         private int _segmentSerial;
 
+        private FurnaceWorkshopController _workshop;
         private InputAction[] _actions;
         private InputAction _pauseAction;
         private InputAction _diagnosticsAction;
@@ -164,6 +165,7 @@ namespace FurnaceRhythm.Behaviors
             _diagnosticsAction.Enable();
             FurnaceForgeEventBus.CommandRequested += OnCommand;
             FurnaceForgeEventBus.ActionButtonPressed += OnActionButton;
+            BindWorkshop();
         }
 
         private void OnDisable()
@@ -174,6 +176,9 @@ namespace FurnaceRhythm.Behaviors
             _diagnosticsAction.Disable();
             FurnaceForgeEventBus.CommandRequested -= OnCommand;
             FurnaceForgeEventBus.ActionButtonPressed -= OnActionButton;
+            if (_workshop != null)
+                _workshop.CraftStarted -= OnCraftStarted;
+            _workshop = null;
             SaveIfDirty();
         }
 
@@ -208,6 +213,7 @@ namespace FurnaceRhythm.Behaviors
                 Initialize(FurnaceDefaultForge.CreateRules(), FurnaceDefaultForge.CreateTutorialRules(), FurnaceDefaultCards.CreateCatalog(),
                     FurnaceShiftScoring.Default);
 
+            BindWorkshop();
             _now = SampleClock();
             // Cards granted but never acknowledged (the game closed during a reveal) are shown first: they were saved before
             // their reveal, so nothing is lost and nothing is granted twice.
@@ -346,6 +352,12 @@ namespace FurnaceRhythm.Behaviors
                 return;
             }
 
+            if (_workshop != null && _workshop.IsShowing)
+            {
+                _workshop.OnActionPressed();
+                return;
+            }
+
             if (_tutorialIntro && _session == null)
             {
                 _snapshot.TutorialTried[actionIndex] = true;
@@ -408,8 +420,18 @@ namespace FurnaceRhythm.Behaviors
                     break;
                 case FurnaceForgeCommand.StartRun:
                 case FurnaceForgeCommand.ForgeAgain:
-                    if (!_menuOpen && !_calibrationOpen && _revealing == null)
+                    if (!_menuOpen && !_calibrationOpen && _revealing == null && !WorkshopShowing)
+                    {
+                        // A plain shift replaces any craft run; the craft is settled by the cancellation rule.
+                        _workshop?.AbandonCraft();
                         StartRun();
+                    }
+
+                    break;
+                case FurnaceForgeCommand.OpenMine:
+                case FurnaceForgeCommand.OpenRecipes:
+                    if (_workshop != null && !SessionRunning && _revealing == null && !_calibrationOpen && !_menuOpen && !_collectionOpen)
+                        _workshop.Open(command == FurnaceForgeCommand.OpenMine ? FurnaceWorkshopPage.Mine : FurnaceWorkshopPage.Recipes);
                     break;
                 case FurnaceForgeCommand.OpenCollection:
                     // Browsing never interrupts a phrase: only from a menu or between runs.
@@ -426,9 +448,32 @@ namespace FurnaceRhythm.Behaviors
             }
         }
 
+        private bool WorkshopShowing => _workshop != null && _workshop.IsShowing;
+
+        // The workshop may be added after this component wakes (the composition root adds it), so it is bound on enable and
+        // again on the first frame.
+        private void BindWorkshop()
+        {
+            if (_workshop != null)
+                return;
+            _workshop = GetComponent<FurnaceWorkshopController>();
+            if (_workshop != null)
+                _workshop.CraftStarted += OnCraftStarted;
+        }
+
+        private void OnCraftStarted(string weaponName)
+        {
+            // The craft has used up its materials and been saved; its rhythm run starts now.
+            StartRun();
+        }
+
         private void TogglePause()
         {
-            if (_collectionOpen)
+            if (WorkshopShowing && !_menuOpen && !_calibrationOpen && !_collectionOpen)
+            {
+                _workshop.Back();
+            }
+            else if (_collectionOpen)
             {
                 _collectionOpen = false;
             }
@@ -520,6 +565,7 @@ namespace FurnaceRhythm.Behaviors
         {
             if (_revealing != null)
                 return;
+            _workshop?.AbandonCraft();
             _menuOpen = false;
             _calibrationOpen = false;
             _session = null;
@@ -533,6 +579,7 @@ namespace FurnaceRhythm.Behaviors
 
         private void LeaveToMenu()
         {
+            _workshop?.AbandonCraft();
             SaveIfDirty();
             FurnaceSceneLoader.TryLoadThroughLoadingScreen(menuScene, loadingScene);
         }
@@ -744,6 +791,10 @@ namespace FurnaceRhythm.Behaviors
             FurnaceCharacter character = ActiveCharacter;
             if (character != null)
             {
+                // The workshop settles first (run reward, craft result) so one save holds all of it.
+                _workshop?.OnRunFinished(new FurnaceRunPerformance(_session.PerfectCount, _session.GoodCount, _session.MissCount,
+                    _session.WrongActionCount, _session.PhraseCount, _session.SuccessfulPhrases, _session.Combo.BestCombo,
+                    _session.Combo.FeverActivations, _session.CompletedWorkpieces.Count, _session.Rules.Stages.Count));
                 long before = character.Progression.Experience;
                 character.RecordCompletedShift(Math.Max(0, _session.Score), Math.Max(0, _session.Combo.BestCombo));
                 _experienceGained = character.Progression.Experience - before;
@@ -886,6 +937,8 @@ namespace FurnaceRhythm.Behaviors
                 return FurnaceForgeView.Collection;
             if (_menuOpen)
                 return FurnaceForgeView.Paused;
+            if (WorkshopShowing)
+                return FurnaceForgeView.Workshop;
             if (RevealVisible || (_session != null && _session.State == FurnaceForgeState.WorkpieceComplete && !_tutorial))
                 return FurnaceForgeView.Reward;
             if (_revealing != null && _revealFromRecovery)

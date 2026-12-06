@@ -1,0 +1,244 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea45583f03aafa348adaaa9272ae3b01, type: 3}
+  m_Name: FurnaceWorkshopConfig
+  m_EditorClassIdentifier: FurnaceRhythm.Config::FurnaceRhythm.Config.FurnaceWorkshopConfig
+  materials:
+  - id: mat_iron
+    displayName: Iron
+    rarity: 0
+    baseValue: 5
+    damage: 4
+    durability: 6
+    weight: 4
+    element: 
+    tint: '#9AA3AD'
+  - id: mat_copper
+    displayName: Copper
+    rarity: 1
+    baseValue: 8
+    damage: 3
+    durability: 4
+    weight: 3
+    element: Static
+    tint: '#C8743A'
+  - id: mat_coal
+    displayName: Coal
+    rarity: 0
+    baseValue: 2
+    damage: 1
+    durability: 2
+    weight: 0
+    element: Ember
+    tint: '#8C8F9C'
+  - id: mat_silver
+    displayName: Silver
+    rarity: 2
+    baseValue: 20
+    damage: 5
+    durability: 5
+    weight: 3
+    element: Moonlit
+    tint: '#D8DEE6'
+  - id: mat_gold
+    displayName: Gold
+    rarity: 3
+    baseValue: 45
+    damage: 6
+    durability: 3
+    weight: 6
+    element: Radiant
+    tint: '#F2C14E'
+  - id: mat_diamond
+    displayName: Diamond
+    rarity: 4
+    baseValue: 120
+    damage: 14
+    durability: 10
+    weight: 1
+    element: Prismatic
+    tint: '#8FE3F0'
+  rocks:
+  - id: rock_rusty
+    displayName: Rusty Rock
+    price: 10
+    rolls: 2
+    hitsToBreak: 3
+    drops:
+    - materialId: mat_coal
+      weight: 45
+      minQuantity: 1
+      maxQuantity: 2
+    - materialId: mat_iron
+      weight: 40
+      minQuantity: 1
+      maxQuantity: 2
+    - materialId: mat_copper
+      weight: 15
+      minQuantity: 1
+      maxQuantity: 1
+    tint: '#8A5A3C'
+  - id: rock_crystal
+    displayName: Crystal Rock
+    price: 40
+    rolls: 2
+    hitsToBreak: 5
+    drops:
+    - materialId: mat_iron
+      weight: 30
+      minQuantity: 1
+      maxQuantity: 2
+    - materialId: mat_copper
+      weight: 30
+      minQuantity: 1
+      maxQuantity: 2
+    - materialId: mat_silver
+      weight: 28
+      minQuantity: 1
+      maxQuantity: 1
+    - materialId: mat_gold
+      weight: 10
+      minQuantity: 1
+      maxQuantity: 1
+    - materialId: mat_diamond
+      weight: 2
+      minQuantity: 1
+      maxQuantity: 1
+    tint: '#7FB8D6'
+  - id: rock_ancient
+    displayName: Ancient Rock
+    price: 120
+    rolls: 3
+    hitsToBreak: 7
+    drops:
+    - materialId: mat_iron
+      weight: 20
+      minQuantity: 1
+      maxQuantity: 3
+    - materialId: mat_silver
+      weight: 30
+      minQuantity: 1
+      maxQuantity: 2
+    - materialId: mat_gold
+      weight: 30
+      minQuantity: 1
+      maxQuantity: 1
+    - materialId: mat_diamond
+      weight: 20
+      minQuantity: 1
+      maxQuantity: 1
+    tint: '#7A63A8'
+  recipes:
+  - id: rcp_iron_dagger
+    displayName: Iron Dagger
+    weaponType: Dagger
+    materials:
+    - itemId: mat_iron
+      count: 2
+    baseDamage: 6
+    baseDurability: 20
+    baseWeight: 2
+    requiredRank: 1
+  - id: rcp_copper_hatchet
+    displayName: Copper Hatchet
+    weaponType: Axe
+    materials:
+    - itemId: mat_iron
+      count: 1
+    - itemId: mat_copper
+      count: 2
+    - itemId: mat_coal
+      count: 1
+    baseDamage: 10
+    baseDurability: 24
+    baseWeight: 6
+    requiredRank: 1
+  - id: rcp_iron_longsword
+    displayName: Iron Longsword
+    weaponType: Sword
+    materials:
+    - itemId: mat_iron
+      count: 3
+    - itemId: mat_coal
+      count: 1
+    baseDamage: 12
+    baseDurability: 30
+    baseWeight: 6
+    requiredRank: 1
+  - id: rcp_silver_rapier
+    displayName: Silver Rapier
+    weaponType: Sword
+    materials:
+    - itemId: mat_iron
+      count: 1
+    - itemId: mat_silver
+      count: 2
+    baseDamage: 12
+    baseDurability: 26
+    baseWeight: 3
+    requiredRank: 1
+  - id: rcp_gilded_mace
+    displayName: Gilded Mace
+    weaponType: Mace
+    materials:
+    - itemId: mat_iron
+      count: 2
+    - itemId: mat_gold
+      count: 1
+    - itemId: mat_coal
+      count: 1
+    baseDamage: 16
+    baseDurability: 34
+    baseWeight: 9
+    requiredRank: 1
+  - id: rcp_diamond_edge
+    displayName: Diamond Edge Sword
+    weaponType: Sword
+    materials:
+    - itemId: mat_iron
+      count: 1
+    - itemId: mat_diamond
+      count: 1
+    baseDamage: 14
+    baseDurability: 30
+    baseWeight: 5
+    requiredRank: 1
+  accuracyWeight: 45
+  phraseWeight: 25
+  comboWeight: 15
+  feverWeight: 5
+  completionWeight: 10
+  goodCredit: 0.6
+  wrongActionPenalty: 30
+  comboTarget: 10
+  feverTarget: 1
+  rarityThresholds: 00000000230000003700000046000000550000005f000000i
+  materialRarityHeadroom: 2
+  minStatScale: 0.6
+  maxStatScale: 1.4
+  starterKit:
+  - itemId: rock_rusty
+    count: 3
+  - itemId: rock_crystal
+    count: 1
+  - itemId: rock_ancient
+    count: 1
+  - itemId: mat_iron
+    count: 2
+  shiftReward:
+  - itemId: rock_rusty
+    count: 1
+  - itemId: rock_crystal
+    count: 1
+  refundOnCancel: 1
+  refundOnFailure: 0
+  minimumQuality: 0

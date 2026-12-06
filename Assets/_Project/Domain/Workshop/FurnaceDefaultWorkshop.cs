@@ -1,0 +1,109 @@
+using System.Collections.Generic;
+
+namespace FurnaceRhythm.Domain
+{
+    /// <summary>
+    /// Built-in workshop data, used when the workshop config asset is missing or invalid and as the source of that asset's
+    /// first values. All names are original to this project.
+    /// </summary>
+    public static class FurnaceDefaultWorkshop
+    {
+        /// <summary>Default quality weights: accuracy, phrases, combo, Fever, completion.</summary>
+        public static readonly double[] QualityWeights = { 45d, 25d, 15d, 5d, 10d };
+
+        /// <summary>Default minimum quality for Common, Uncommon, Rare, Epic, Legendary and Mythic.</summary>
+        public static readonly int[] RarityThresholds = { 0, 35, 55, 70, 85, 95 };
+
+        /// <summary>Creates the default materials.</summary>
+        /// <returns>Iron, Copper, Coal, Silver, Gold and Diamond.</returns>
+        public static FurnaceMaterialCatalog CreateMaterials()
+        {
+            return new FurnaceMaterialCatalog(new[]
+            {
+                new FurnaceMaterialDefinition("mat_iron", "Iron", FurnaceRarity.Common, 5, new FurnaceWeaponStats(4, 6, 4), "", "#9AA3AD"),
+                new FurnaceMaterialDefinition("mat_copper", "Copper", FurnaceRarity.Uncommon, 8, new FurnaceWeaponStats(3, 4, 3), "Static", "#C8743A"),
+                new FurnaceMaterialDefinition("mat_coal", "Coal", FurnaceRarity.Common, 2, new FurnaceWeaponStats(1, 2, 0), "Ember", "#8C8F9C"),
+                new FurnaceMaterialDefinition("mat_silver", "Silver", FurnaceRarity.Rare, 20, new FurnaceWeaponStats(5, 5, 3), "Moonlit", "#D8DEE6"),
+                new FurnaceMaterialDefinition("mat_gold", "Gold", FurnaceRarity.Epic, 45, new FurnaceWeaponStats(6, 3, 6), "Radiant", "#F2C14E"),
+                new FurnaceMaterialDefinition("mat_diamond", "Diamond", FurnaceRarity.Legendary, 120, new FurnaceWeaponStats(14, 10, 1), "Prismatic", "#8FE3F0"),
+            });
+        }
+
+        /// <summary>Creates the default rocks.</summary>
+        /// <param name="materials">Material catalog.</param>
+        /// <returns>Rusty, Crystal and Ancient rocks.</returns>
+        public static FurnaceRockCatalog CreateRocks(FurnaceMaterialCatalog materials)
+        {
+            return new FurnaceRockCatalog(new[]
+            {
+                new FurnaceRockDefinition("rock_rusty", "Rusty Rock", 10, 2, 3, new[]
+                {
+                    new FurnaceDropEntry("mat_coal", 45, 1, 2),
+                    new FurnaceDropEntry("mat_iron", 40, 1, 2),
+                    new FurnaceDropEntry("mat_copper", 15, 1, 1),
+                }, "#8A5A3C"),
+                new FurnaceRockDefinition("rock_crystal", "Crystal Rock", 40, 2, 5, new[]
+                {
+                    new FurnaceDropEntry("mat_iron", 30, 1, 2),
+                    new FurnaceDropEntry("mat_copper", 30, 1, 2),
+                    new FurnaceDropEntry("mat_silver", 28, 1, 1),
+                    new FurnaceDropEntry("mat_gold", 10, 1, 1),
+                    new FurnaceDropEntry("mat_diamond", 2, 1, 1),
+                }, "#7FB8D6"),
+                new FurnaceRockDefinition("rock_ancient", "Ancient Rock", 120, 3, 7, new[]
+                {
+                    new FurnaceDropEntry("mat_iron", 20, 1, 3),
+                    new FurnaceDropEntry("mat_silver", 30, 1, 2),
+                    new FurnaceDropEntry("mat_gold", 30, 1, 1),
+                    new FurnaceDropEntry("mat_diamond", 20, 1, 1),
+                }, "#7A63A8"),
+            }, materials);
+        }
+
+        /// <summary>Creates the default weapon recipes.</summary>
+        /// <returns>Six recipes, cheapest first.</returns>
+        public static List<FurnaceWeaponRecipe> CreateRecipes()
+        {
+            return new List<FurnaceWeaponRecipe>
+            {
+                Recipe("rcp_iron_dagger", "Iron Dagger", "Dagger", new FurnaceWeaponStats(6, 20, 2), ("mat_iron", 2)),
+                Recipe("rcp_copper_hatchet", "Copper Hatchet", "Axe", new FurnaceWeaponStats(10, 24, 6), ("mat_iron", 1), ("mat_copper", 2), ("mat_coal", 1)),
+                Recipe("rcp_iron_longsword", "Iron Longsword", "Sword", new FurnaceWeaponStats(12, 30, 6), ("mat_iron", 3), ("mat_coal", 1)),
+                Recipe("rcp_silver_rapier", "Silver Rapier", "Sword", new FurnaceWeaponStats(12, 26, 3), ("mat_iron", 1), ("mat_silver", 2)),
+                Recipe("rcp_gilded_mace", "Gilded Mace", "Mace", new FurnaceWeaponStats(16, 34, 9), ("mat_iron", 2), ("mat_gold", 1), ("mat_coal", 1)),
+                Recipe("rcp_diamond_edge", "Diamond Edge Sword", "Sword", new FurnaceWeaponStats(14, 30, 5), ("mat_iron", 1), ("mat_diamond", 1)),
+            };
+        }
+
+        /// <summary>Creates the default quality rules.</summary>
+        /// <returns>The rules.</returns>
+        public static FurnaceQualityRules CreateQuality()
+        {
+            return new FurnaceQualityRules(QualityWeights[0], QualityWeights[1], QualityWeights[2], QualityWeights[3], QualityWeights[4], 0.6d, 30d, 10, 1,
+                RarityThresholds, 2, 0.6d, 1.4d);
+        }
+
+        /// <summary>Creates the complete default workshop rules.</summary>
+        /// <returns>The rules.</returns>
+        public static FurnaceWorkshopRules CreateRules()
+        {
+            FurnaceMaterialCatalog materials = CreateMaterials();
+            return new FurnaceWorkshopRules(CreateRocks(materials), CreateRecipes(), CreateQuality(),
+                new[]
+                {
+                    new FurnaceItemCount("rock_rusty", 3), new FurnaceItemCount("rock_crystal", 1), new FurnaceItemCount("rock_ancient", 1),
+                    new FurnaceItemCount("mat_iron", 2),
+                },
+                new[] { new FurnaceItemCount("rock_rusty", 1), new FurnaceItemCount("rock_crystal", 1) },
+                true, false, 0);
+        }
+
+        private static FurnaceWeaponRecipe Recipe(string id, string name, string type, FurnaceWeaponStats stats, params (string id, int count)[] needs)
+        {
+            List<FurnaceItemCount> requirements = new List<FurnaceItemCount>();
+            foreach ((string itemId, int count) in needs)
+                requirements.Add(new FurnaceItemCount(itemId, count));
+            return new FurnaceWeaponRecipe(id, name, type, requirements, stats, 1);
+        }
+    }
+}

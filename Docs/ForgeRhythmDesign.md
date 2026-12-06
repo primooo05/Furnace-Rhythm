@@ -106,6 +106,12 @@ Combo shields keep the *point* streak through a miss; they never save a phrase o
 
 Save version 3 adds per-character `Cards` and `Rewards` (the ledger, at most 500 entries) and account `TutorialCompleted`.
 Version 1 and 2 saves load with empty collections, and nothing is reset. Invalid entries are dropped with a warning.
+Version 4 adds crafted weapons, the pending craft and the starter-kit flag. See [`WorkshopDesign.md`](WorkshopDesign.md).
+
+## Workshop (Milestones 03 and 04)
+
+The start screen also opens the workshop, with MINE ROCKS and CRAFT A WEAPON. A crafting shift is this same five-workpiece
+run. Its rhythm result sets the weapon's quality, and every finished shift grants rocks. See [`WorkshopDesign.md`](WorkshopDesign.md).
 
 ## Known limitations
 

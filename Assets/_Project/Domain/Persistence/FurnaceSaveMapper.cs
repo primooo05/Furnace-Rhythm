@@ -14,7 +14,7 @@ namespace FurnaceRhythm.Domain
         /// The save format this build writes. Version 2 added forge experience; version 3 added collectible cards, the
         /// reward ledger and tutorial completion. Older versions load with those empty.
         /// </summary>
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
         /// <summary>Race ID used when a saved race ID is malformed.</summary>
         public const string UnknownRaceId = "unknown";
 
@@ -77,6 +77,10 @@ namespace FurnaceRhythm.Domain
                     Counters = ToRecords(stats.Counters),
                     Cards = ToRecords(character.Cards.Counts),
                     Rewards = RewardsToRecords(character.Rewards),
+                    Weapons = WeaponsToRecords(character.Weapons),
+                    HasPendingCraft = character.PendingCraft != null,
+                    PendingCraft = PendingToRecord(character.PendingCraft),
+                    StarterKitGranted = character.StarterKitGranted,
                 };
             }
 
@@ -254,9 +258,107 @@ namespace FurnaceRhythm.Domain
                 character.Rewards.Add(new FurnaceRewardEntry(reward.Key, reward.CardId, reward.IsNew, reward.Revealed));
             }
 
+            RestoreWorkshop(record, character, problems);
             character.EquipWeapon(FurnaceRaceDefinition.IsValidId(record.WeaponId) ? record.WeaponId : string.Empty);
             character.EquipHammer(FurnaceRaceDefinition.IsValidId(record.HammerId) ? record.HammerId : string.Empty);
             return character;
+        }
+
+        private static void RestoreWorkshop(FurnaceCharacterRecord record, FurnaceCharacter character, List<string> problems)
+        {
+            foreach (FurnaceWeaponRecord saved in record.Weapons ?? new FurnaceWeaponRecord[0])
+            {
+                FurnaceWeapon weapon = RestoreWeapon(saved);
+                if (weapon == null || !character.Weapons.TryAdd(weapon))
+                    problems.Add("Dropped an invalid or repeated weapon.");
+            }
+
+            if (record.HasPendingCraft)
+            {
+                FurnacePendingCraft pending = null;
+                try
+                {
+                    FurnacePendingCraftRecord saved = record.PendingCraft;
+                    if (saved != null && !character.Weapons.TryGet(saved.CraftId, out _))
+                        pending = new FurnacePendingCraft(saved.CraftId, saved.RecipeId, CountsFrom(saved.Consumed), saved.StartedUtcTicks);
+                }
+                catch (ArgumentException)
+                {
+                    pending = null;
+                }
+
+                if (pending != null)
+                    character.SetPendingCraft(pending);
+                else
+                    problems.Add("Dropped an invalid pending craft.");
+            }
+
+            if (record.StarterKitGranted)
+                character.MarkStarterKitGranted();
+        }
+
+        private static FurnaceWeapon RestoreWeapon(FurnaceWeaponRecord saved)
+        {
+            if (saved == null || !Enum.IsDefined(typeof(FurnaceRarity), saved.Rarity))
+                return null;
+            try
+            {
+                return new FurnaceWeapon(saved.Id, saved.RecipeId, saved.Name, saved.WeaponType, (FurnaceRarity)saved.Rarity, saved.Quality,
+                    new FurnaceWeaponStats(saved.Damage, saved.Durability, saved.Weight), saved.Element, saved.Tint, CountsFrom(saved.Materials),
+                    saved.CreatedUtcTicks);
+            }
+            catch (ArgumentException)
+            {
+                return null;
+            }
+        }
+
+        private static List<FurnaceItemCount> CountsFrom(FurnaceCountRecord[] records)
+        {
+            List<FurnaceItemCount> counts = new List<FurnaceItemCount>();
+            foreach (FurnaceCountRecord record in records ?? new FurnaceCountRecord[0])
+            {
+                if (record == null || record.Count < 1 || record.Count > int.MaxValue || !FurnaceRaceDefinition.IsValidId(record.Key))
+                    throw new ArgumentException("Invalid item count.");
+                counts.Add(new FurnaceItemCount(record.Key, (int)record.Count));
+            }
+
+            return counts;
+        }
+
+        private static FurnaceCountRecord[] CountsTo(IReadOnlyList<FurnaceItemCount> counts)
+        {
+            FurnaceCountRecord[] records = new FurnaceCountRecord[counts.Count];
+            for (int index = 0; index < records.Length; index++)
+                records[index] = new FurnaceCountRecord { Key = counts[index].ItemId, Count = counts[index].Count };
+            return records;
+        }
+
+        private static FurnaceWeaponRecord[] WeaponsToRecords(FurnaceWeaponCollection weapons)
+        {
+            FurnaceWeaponRecord[] records = new FurnaceWeaponRecord[weapons.Weapons.Count];
+            for (int index = 0; index < records.Length; index++)
+            {
+                FurnaceWeapon weapon = weapons.Weapons[index];
+                records[index] = new FurnaceWeaponRecord
+                {
+                    Id = weapon.Id, RecipeId = weapon.RecipeId, Name = weapon.DisplayName, WeaponType = weapon.WeaponType, Rarity = (int)weapon.Rarity,
+                    Quality = weapon.Quality, Damage = weapon.Stats.Damage, Durability = weapon.Stats.Durability, Weight = weapon.Stats.Weight,
+                    Element = weapon.Element, Tint = weapon.Tint, Materials = CountsTo(weapon.Materials), CreatedUtcTicks = weapon.CreatedUtcTicks,
+                };
+            }
+
+            return records;
+        }
+
+        private static FurnacePendingCraftRecord PendingToRecord(FurnacePendingCraft pending)
+        {
+            if (pending == null)
+                return new FurnacePendingCraftRecord { CraftId = string.Empty, RecipeId = string.Empty, Consumed = new FurnaceCountRecord[0] };
+            return new FurnacePendingCraftRecord
+            {
+                CraftId = pending.CraftId, RecipeId = pending.RecipeId, Consumed = CountsTo(pending.Consumed), StartedUtcTicks = pending.StartedUtcTicks,
+            };
         }
 
         private static FurnaceRewardRecord[] RewardsToRecords(FurnaceRewardLedger ledger)

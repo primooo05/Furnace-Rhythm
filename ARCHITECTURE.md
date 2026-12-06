@@ -48,6 +48,25 @@ judgment; the presenter and audio only read snapshots and cues. Decisions and co
 (`FurnaceRhythmForgeSceneBuilder`), which also points the character and loading scenes at it without rebuilding them and creates
 `Config/FurnaceForgeConfig.asset` only if it is missing.
 
+### The workshop: mining and weapon crafting (Milestones 03 and 04)
+
+```text
+Forge start screen: MINE ROCKS / CRAFT A WEAPON ──FurnaceForgeCommand──> FurnaceForgeController ──Open──> FurnaceWorkshopController (Behaviors)
+FurnaceWorkshopPresenter (Presentation) ──FurnaceWorkshopEventBus.Request──> FurnaceWorkshopController
+    mine:  strike × hitsToBreak → FurnaceMining.Mine (rock −1, materials +N, all or nothing) → save → reveal
+    craft: FurnaceCrafting.Check → confirm → FurnaceCrafting.Begin (materials → pending craft) → save → CraftStarted → forge run
+           forge run finishes → FurnaceForgeController builds FurnaceRunPerformance → workshop.OnRunFinished:
+           GrantRunReward + FurnaceCrafting.Complete (quality → rarity → weapon, once per craft ID) → forge saves → result page
+FurnaceForgeGame (Runtime) maps FurnaceWorkshopConfig (Config asset) → FurnaceWorkshopRules via FurnaceWorkshopConfigMapper.
+```
+
+All rules are in `Domain/Workshop`: materials and rocks (`FurnaceMaterials.cs`, `FurnaceRocks.cs`), quality (`FurnaceCraftQuality.cs`),
+recipes and weapons (`FurnaceWeapons.cs`), and crafting (`FurnaceWorkshop.cs`). Weapon recipes are *material* recipes and are kept
+apart from the forge's rhythm recipes (`FurnaceRhythmRecipe`). Materials and unbroken rocks are stacks in the character's existing
+`FurnaceInventory`; crafted weapons are unique items in `FurnaceCharacter.Weapons`, separate from cards. While the workshop is open
+the forge reports `FurnaceForgeView.Workshop` and routes the action keys to it as strikes. Decisions and numbers are in
+[`Docs/WorkshopDesign.md`](Docs/WorkshopDesign.md). The scene builder creates `Config/FurnaceWorkshopConfig.asset` only if it is missing.
+
 The character scene holds the new-player intro, the race awakening and reveal, and the profile with character slots. `FurnaceCharacterController` (Behaviors) owns the flow and reads input. It rolls the race and saves it as a pending awakening before publishing anything on `FurnaceCharacterEventBus`, so the reveal views (`FurnaceRaceRevealView`, `FurnaceProfileView`, `FurnaceCharacterScreens`) only display a result that is already decided. Buttons reach the controller through `FurnaceCharacterCommandRelay`. `FurnaceCharacterSceneRoot` (Runtime) maps the `FurnaceRaceCatalog` and `FurnaceCharacterSlotConfig` assets to Domain rules. The account lives in the static `FurnacePlayerStore`, saved as JSON by `FurnaceJsonPlayerRepository`. In Day 1, `FurnaceRhythmGame` applies the active character's race through `FurnaceRaceModifiers.ForCharacter` and `FurnaceShiftScoring`, and `FurnaceShiftProgressRecorder` calls `FurnaceCharacter.RecordCompletedShift`, which updates that character's stats and forge experience (`FurnaceCharacterProgression`) before saving. See [`Docs/RaceSystemDesign.md`](Docs/RaceSystemDesign.md).
 
 `FurnaceSceneLoader` is the single runtime scene loader (R-7.3). It stores the requested target, ignores repeated requests, and opens the loading scene. There, `FurnaceLoadingController` runs `SceneManager.LoadSceneAsync` with activation held. It publishes real progress on `FurnaceLoadingEventBus`, fails after a stall timeout or for a scene missing from the build, and offers Retry or Main Menu/Quit. `FurnaceLoadingView` draws the bar, which may lag real progress but never leads it.
