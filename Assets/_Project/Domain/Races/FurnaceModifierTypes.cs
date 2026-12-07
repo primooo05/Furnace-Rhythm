@@ -33,7 +33,7 @@ namespace FurnaceRhythm.Domain
             }
         }
 
-        /// <summary>Gets whether this build already applies the modifier (the rhythm shift), rather than storing it for a planned system.</summary>
+        /// <summary>Gets whether the modifier applies in the rhythm shift; the others apply in the workshop (see FurnaceMining, FurnaceCrafting, FurnaceArmory, FurnaceCoinRules).</summary>
         /// <param name="type">The modifier.</param>
         /// <returns>True for shift modifiers.</returns>
         public static bool IsActiveInShift(FurnaceModifierType type)

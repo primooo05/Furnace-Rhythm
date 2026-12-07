@@ -44,7 +44,7 @@ namespace FurnaceRhythm.Tests
             Assert.Throws<ArgumentException>(() => Hammer("Bad ID"));
 
             FurnaceHammerCatalog catalog = FurnaceDefaultWorkshop.CreateHammers();
-            Assert.That(catalog.Hammers.Count, Is.EqualTo(5));
+            Assert.That(catalog.Hammers.Count, Is.EqualTo(10));
             Assert.That(catalog.EquippedOf(null).Id, Is.EqualTo(FurnaceCharacter.StarterHammerId));
         }
 
@@ -215,7 +215,7 @@ namespace FurnaceRhythm.Tests
                 new FixedRandom(), 37);
 
             FurnaceSaveDocument document = FurnaceSaveMapper.ToDocument(account);
-            Assert.That(document.Version, Is.EqualTo(6));
+            Assert.That(document.Version, Is.EqualTo(FurnaceSaveMapper.CurrentVersion));
             FurnacePlayerAccount loaded = FurnaceSaveMapper.FromDocument(document, out IReadOnlyList<string> warnings);
             FurnaceCharacter restored = loaded.Characters[0];
             Assert.That(warnings, Is.Empty);

@@ -262,7 +262,7 @@ MonoBehaviour:
   - materialId: mat_iron
     price: 15
   - materialId: mat_copper
-    price: 30
+    price: 33
   hammers:
   - id: hammer_apprentice
     displayName: Apprentice Hammer
@@ -314,4 +314,54 @@ MonoBehaviour:
     headTint: '#E8D9A0'
     strikePitch: 1.14
     coinBonusPercent: 8
+  - id: hammer_primmer
+    displayName: Primmer's Tidebreaker
+    rarity: 5
+    price: 0
+    requiredRank: 1
+    effect: Deep ocean-blue sparks
+    sparkColor: '#3D8BFF'
+    headTint: '#1F4FA8'
+    strikePitch: 1.04
+    coinBonusPercent: 9
+  - id: hammer_aela
+    displayName: Aela's Blossom Hammer
+    rarity: 5
+    price: 0
+    requiredRank: 1
+    effect: Soft petal-pink sparks
+    sparkColor: '#FF8FC8'
+    headTint: '#E0609E'
+    strikePitch: 1.18
+    coinBonusPercent: 9
+  - id: hammer_lowis
+    displayName: Lowis's Emerald Warden
+    rarity: 5
+    price: 0
+    requiredRank: 1
+    effect: Bright emerald-green sparks
+    sparkColor: '#3DFF7A'
+    headTint: '#178A3E'
+    strikePitch: 0.96
+    coinBonusPercent: 9
+  - id: hammer_charm
+    displayName: Charm
+    rarity: 5
+    price: 12000
+    requiredRank: 12
+    effect: Dusky plum and rose sparks
+    sparkColor: '#DFB6B2'
+    headTint: '#522B5B'
+    strikePitch: 1.22
+    coinBonusPercent: 9
+  - id: hammer_wvlf
+    displayName: Wvlf's Crimson Fang
+    rarity: 5
+    price: 0
+    requiredRank: 1
+    effect: Blazing crimson sparks
+    sparkColor: '#FF1F3D'
+    headTint: '#9E0B1F'
+    strikePitch: 0.82
+    coinBonusPercent: 10
   economySeeded: 1

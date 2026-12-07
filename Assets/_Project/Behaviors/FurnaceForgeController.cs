@@ -44,6 +44,7 @@ namespace FurnaceRhythm.Behaviors
         private readonly List<(int action, double time)> _presses = new List<(int, double)>();
         private readonly List<FurnaceForgeCardView> _earned = new List<FurnaceForgeCardView>();
         private FurnaceEconomyRules _economy;
+        private int _raceCoinPercent;
         private long _runBaseCoins;
         private readonly Queue<FurnaceRewardEntry> _recovered = new Queue<FurnaceRewardEntry>();
         private readonly List<double> _calibrationErrors = new List<double>();
@@ -132,9 +133,11 @@ namespace FurnaceRhythm.Behaviors
 
         /// <summary>Sets the economy, which decides the Forge Coins each workpiece pays and the equipped hammer's look.</summary>
         /// <param name="economy">Economy rules, or null for no coin rewards.</param>
-        public void UseEconomy(FurnaceEconomyRules economy)
+        /// <param name="raceCoinPercent">The active smith's race Forge Coin Gain, in percent.</param>
+        public void UseEconomy(FurnaceEconomyRules economy, int raceCoinPercent = 0)
         {
             _economy = economy;
+            _raceCoinPercent = raceCoinPercent;
         }
 
         private static FurnaceCharacter ActiveCharacter
@@ -236,6 +239,9 @@ namespace FurnaceRhythm.Behaviors
             FurnacePlayerAccount account = FurnacePlayerStore.Account;
             _tutorialIntro = account == null || !account.TutorialCompleted;
             ShowNextRecovered();
+            // Arriving from the main menu's SHOP opens the shop, unless a recovered card reveal must be acknowledged first.
+            if (FurnaceForgeEntry.Take() == FurnaceForgeEntryPage.Shop && _workshop != null && _revealing == null)
+                _workshop.Open(FurnaceWorkshopPage.Shop);
             Publish();
         }
 
@@ -708,7 +714,8 @@ namespace FurnaceRhythm.Behaviors
             {
                 bool finishesRun = workpiece.Index + 1 >= _session.Rules.Stages.Count;
                 baseCoins = _economy.Coins.ForWorkpiece(workpiece.Quality(), finishesRun, 0);
-                coins = _economy.Coins.ForWorkpiece(workpiece.Quality(), finishesRun, _economy.Hammers.EquippedOf(character).CoinBonusPercent, _runBaseCoins);
+                coins = _economy.Coins.ForWorkpiece(workpiece.Quality(), finishesRun, _economy.Hammers.EquippedOf(character).CoinBonusPercent, _runBaseCoins,
+                    _raceCoinPercent);
             }
 
             // The card and the coins are recorded in one ledger entry, so a repeated completion pays neither twice.

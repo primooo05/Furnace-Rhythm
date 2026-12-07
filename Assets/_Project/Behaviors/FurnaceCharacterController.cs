@@ -30,6 +30,8 @@ namespace FurnaceRhythm.Behaviors
         private FurnaceRaceRoster _roster;
         private FurnaceSlotRules _rules;
         private FurnacePlayerAccount _account;
+        // Names only: the profile shows the equipped hammer by name. The forge scene uses the configured catalog for everything else.
+        private static readonly FurnaceHammerCatalog HammerCatalog = FurnaceDefaultWorkshop.CreateHammers();
         private FurnaceCharacterStage _stage = FurnaceCharacterStage.None;
         private bool _newPlayer;
         private bool _departing;
@@ -234,8 +236,13 @@ namespace FurnaceRhythm.Behaviors
                 CreatedUtcTicks = character.CreatedUtcTicks,
                 WeaponId = character.EquippedWeaponId,
                 HammerId = character.EquippedHammerId,
+                WeaponName = character.Weapons.TryGet(character.EquippedWeaponId, out FurnaceWeapon equipped) ? equipped.DisplayName : string.Empty,
+                HammerName = HammerCatalog.TryGet(character.EquippedHammerId, out FurnaceHammerDefinition hammer) ? hammer.DisplayName : string.Empty,
+                ForgeCoins = character.Wallet.ForgeCoins,
+                WeaponCount = character.Weapons.Weapons.Count,
                 Sessions = stats.TotalSessions,
-                WeaponsForged = stats.TotalWeaponsForged,
+                // Weapons actually crafted in the workshop (the older TotalWeaponsForged counts Fine-or-better rhythm workpieces).
+                WeaponsForged = (int)Math.Min(int.MaxValue, stats.Counters.TryGetValue(FurnaceCrafting.CraftedCounter, out long crafted) ? crafted : 0L),
                 Workpieces = stats.TotalWorkpieces,
                 HighestQuality = (int)stats.HighestQuality,
                 BestScore = stats.BestShiftScore,

@@ -27,19 +27,19 @@ namespace FurnaceRhythm.Domain
         MissPoints = 8,
         /// <summary>Flat bonus points for a workpiece struck Perfect in every phase (active).</summary>
         MasterworkPoints = 9,
-        /// <summary>Percent change to the chance of finding an ore rock (planned Ore Rock system).</summary>
+        /// <summary>Percent change to the chance of finding an ore rock (mining: chance of one bonus draw per rock).</summary>
         OreDiscovery = 20,
-        /// <summary>Percent change to the chance that a found ore is rare (planned Ore Rock system).</summary>
+        /// <summary>Percent change to the chance that a found ore is rare (mining: weight of Rare-or-better drops).</summary>
         RareOreChance = 21,
-        /// <summary>Percent change to mining power (planned Ore Rock system).</summary>
+        /// <summary>Percent change to mining power (mining: divides the strikes per rock).</summary>
         MiningPower = 22,
-        /// <summary>Percent change to materials gained (planned Material Inventory system).</summary>
+        /// <summary>Percent change to materials gained (mining: scales each drop).</summary>
         MaterialYield = 23,
-        /// <summary>Percent change to generated weapon quality (planned Weapon Generation system).</summary>
+        /// <summary>Percent change to generated weapon quality (crafting).</summary>
         WeaponQuality = 24,
-        /// <summary>Percent change to weapon sell value (planned economy).</summary>
+        /// <summary>Percent change to weapon sell value (armory).</summary>
         WeaponSellValue = 25,
-        /// <summary>Percent change to Forge Coins earned (planned economy).</summary>
+        /// <summary>Percent change to Forge Coins earned (forge shifts, added to the hammer bonus).</summary>
         ForgeCoinGain = 26
     }
 }

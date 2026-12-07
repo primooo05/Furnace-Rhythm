@@ -49,13 +49,15 @@ namespace FurnaceRhythm
             FurnacePlayerAccount account = FurnacePlayerStore.Account;
             if (account != null)
                 account.ApplyRules(FurnaceRaceCatalogMapper.ToSlotRules(slotConfig));
+            // The active smith's race applies to the rhythm score and to every workshop system (mining, crafting, selling, coins).
+            FurnaceRaceModifiers modifiers = FurnaceRaceCatalogMapper.ActiveCharacterModifiers(FurnaceRaceCatalogMapper.ToRoster(raceCatalog));
             FurnaceWorkshopRules workshopRules = FurnaceWorkshopConfigMapper.Map(workshopConfig);
             workshop.Initialize(workshopRules);
+            workshop.UseModifiers(modifiers);
 
             FurnaceForgeConfigMapper.Map(config, out FurnaceForgeRules runRules, out FurnaceForgeRules tutorialRules);
-            FurnaceRaceModifiers modifiers = FurnaceRaceCatalogMapper.ActiveCharacterModifiers(FurnaceRaceCatalogMapper.ToRoster(raceCatalog));
             controller.Initialize(runRules, tutorialRules, FurnaceDefaultCards.CreateCatalog(), FurnaceShiftScoring.FromModifiers(modifiers));
-            controller.UseEconomy(workshopRules.Economy);
+            controller.UseEconomy(workshopRules.Economy, (int)System.Math.Round(modifiers.Value(FurnaceModifierType.ForgeCoinGain)));
         }
 
         /// <summary>Assigns the scene's assets before it is saved.</summary>

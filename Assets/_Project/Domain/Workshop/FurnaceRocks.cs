@@ -85,17 +85,25 @@ namespace FurnaceRhythm.Domain
         /// <param name="random">Random source.</param>
         /// <param name="materialId">Material dropped.</param>
         /// <param name="quantity">Quantity dropped.</param>
-        public void Roll(IFurnaceRandom random, out string materialId, out int quantity)
+        public void Roll(IFurnaceRandom random, out string materialId, out int quantity) => Roll(random, null, 1d, out materialId, out quantity);
+
+        /// <summary>Rolls the drop table once, with Rare-or-better materials weighted up (a race's Rare Ore Chance).</summary>
+        /// <param name="random">Random source.</param>
+        /// <param name="materials">Material catalog for rarities, or null for no weighting.</param>
+        /// <param name="rareWeight">Multiplier for the weight of Rare-or-better materials; 1 keeps the table as written.</param>
+        /// <param name="materialId">Material dropped.</param>
+        /// <param name="quantity">Quantity dropped.</param>
+        public void Roll(IFurnaceRandom random, FurnaceMaterialCatalog materials, double rareWeight, out string materialId, out int quantity)
         {
             double total = 0d;
             foreach (FurnaceDropEntry drop in _drops)
-                total += drop.Weight;
+                total += WeightOf(drop, materials, rareWeight);
             double sample = Clamp01(random.NextDouble()) * total;
             FurnaceDropEntry picked = _drops[_drops.Count - 1];
             double cumulative = 0d;
             foreach (FurnaceDropEntry drop in _drops)
             {
-                cumulative += drop.Weight;
+                cumulative += WeightOf(drop, materials, rareWeight);
                 if (sample < cumulative)
                 {
                     picked = drop;
@@ -107,6 +115,14 @@ namespace FurnaceRhythm.Domain
             int offset = (int)(Clamp01(random.NextDouble()) * span);
             materialId = picked.MaterialId;
             quantity = picked.MinQuantity + Math.Min(span - 1, offset);
+        }
+
+        private static double WeightOf(FurnaceDropEntry drop, FurnaceMaterialCatalog materials, double rareWeight)
+        {
+            if (materials == null || rareWeight == 1d || !materials.TryGet(drop.MaterialId, out FurnaceMaterialDefinition material) ||
+                material.Rarity < FurnaceRarity.Rare)
+                return drop.Weight;
+            return drop.Weight * Math.Max(0d, rareWeight);
         }
 
         private static double Clamp01(double value) => double.IsNaN(value) ? 0d : Math.Max(0d, Math.Min(0.999999999d, value));
@@ -227,7 +243,22 @@ namespace FurnaceRhythm.Domain
         /// <param name="rockId">Rock to break.</param>
         /// <param name="random">Random source for the drops.</param>
         /// <returns>The result; the inventory changed only when the status is <see cref="FurnaceMiningStatus.Mined"/>.</returns>
-        public static FurnaceMiningResult Mine(FurnaceInventory inventory, FurnaceRockCatalog rocks, string rockId, IFurnaceRandom random)
+        public static FurnaceMiningResult Mine(FurnaceInventory inventory, FurnaceRockCatalog rocks, string rockId, IFurnaceRandom random) =>
+            Mine(inventory, rocks, rockId, random, null);
+
+        /// <summary>
+        /// Breaks one rock with the smith's race applied: Ore Discovery is the chance of one bonus draw, Rare Ore Chance weights up
+        /// Rare-or-better materials, and Material Yield scales each drop (a fraction becomes one more unit by chance). Random numbers
+        /// are only drawn for modifiers the race has, so a race without them mines exactly as before.
+        /// </summary>
+        /// <param name="inventory">The character's inventory.</param>
+        /// <param name="rocks">Rock catalog.</param>
+        /// <param name="rockId">Rock to break.</param>
+        /// <param name="random">Random source for the drops.</param>
+        /// <param name="modifiers">The smith's race modifiers, or null for none.</param>
+        /// <returns>The result; the inventory changed only when the status is <see cref="FurnaceMiningStatus.Mined"/>.</returns>
+        public static FurnaceMiningResult Mine(FurnaceInventory inventory, FurnaceRockCatalog rocks, string rockId, IFurnaceRandom random,
+            FurnaceRaceModifiers modifiers)
         {
             if (inventory == null)
                 throw new ArgumentNullException(nameof(inventory));
@@ -240,15 +271,34 @@ namespace FurnaceRhythm.Domain
             if (inventory.CountOf(rock.Id) < 1)
                 return new FurnaceMiningResult(FurnaceMiningStatus.NoRock, rockId, null);
 
+            float discovery = modifiers != null ? modifiers.Value(FurnaceModifierType.OreDiscovery) : 0f;
+            float rareChance = modifiers != null ? modifiers.Value(FurnaceModifierType.RareOreChance) : 0f;
+            float yield = modifiers != null ? modifiers.Value(FurnaceModifierType.MaterialYield) : 0f;
+            int rolls = rock.Rolls;
+            if (discovery > 0f && random.NextDouble() < discovery / 100d)
+                rolls++;
+
             List<FurnaceItemCount> drops = new List<FurnaceItemCount>();
-            for (int roll = 0; roll < rock.Rolls; roll++)
+            for (int roll = 0; roll < rolls; roll++)
             {
-                rock.Roll(random, out string materialId, out int quantity);
+                rock.Roll(random, rocks.Materials, 1d + rareChance / 100d, out string materialId, out int quantity);
                 int existing = drops.FindIndex(drop => drop.ItemId == materialId);
                 if (existing >= 0)
                     drops[existing] = new FurnaceItemCount(materialId, drops[existing].Count + quantity);
                 else
                     drops.Add(new FurnaceItemCount(materialId, quantity));
+            }
+
+            if (yield != 0f)
+            {
+                for (int i = 0; i < drops.Count; i++)
+                {
+                    double scaled = drops[i].Count * (1d + yield / 100d);
+                    int whole = (int)Math.Floor(scaled);
+                    if (random.NextDouble() < scaled - whole)
+                        whole++;
+                    drops[i] = new FurnaceItemCount(drops[i].ItemId, Math.Max(1, whole));
+                }
             }
 
             if (!CanAdd(inventory, drops))
@@ -258,6 +308,18 @@ namespace FurnaceRhythm.Domain
             foreach (FurnaceItemCount drop in drops)
                 inventory.Add(drop.ItemId, drop.Count);
             return new FurnaceMiningResult(FurnaceMiningStatus.Mined, rock.Id, drops);
+        }
+
+        /// <summary>Gets the strikes needed to break a rock for a smith: a race's Mining Power divides them, never below 1.</summary>
+        /// <param name="rock">The rock.</param>
+        /// <param name="modifiers">The smith's race modifiers, or null for none.</param>
+        /// <returns>Strikes needed.</returns>
+        public static int HitsFor(FurnaceRockDefinition rock, FurnaceRaceModifiers modifiers)
+        {
+            if (rock == null)
+                throw new ArgumentNullException(nameof(rock));
+            float power = modifiers != null ? modifiers.Multiplier(FurnaceModifierType.MiningPower) : 1f;
+            return Math.Max(1, (int)Math.Round(rock.HitsToBreak / Math.Max(0.1d, power), MidpointRounding.AwayFromZero));
         }
 
         /// <summary>Checks that items can be added without overflowing a stack or the distinct-item limit.</summary>

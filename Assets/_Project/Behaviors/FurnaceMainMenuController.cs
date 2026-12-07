@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using FurnaceRhythm.Domain;
 using FurnaceRhythm.Events;
 using UnityEngine;
 using UnityEngine.Events;
@@ -19,6 +20,8 @@ namespace FurnaceRhythm.Behaviors
         [SerializeField] private string gameplayScene = "FurnaceRhythmDay1";
         [Tooltip("Character screen: onboarding for new players, profile for existing ones.")]
         [SerializeField] private string characterScene = "FurnaceRhythmCharacter";
+        [Tooltip("Forge scene: SHOP opens its workshop shop directly.")]
+        [SerializeField] private string forgeScene = "FurnaceRhythmForge";
 
         [Header("Departure")]
         [Tooltip("Seconds to let the menu fade out before the scene changes.")]
@@ -48,6 +51,7 @@ namespace FurnaceRhythm.Behaviors
         {
             if (quitButton != null && !FurnaceApplication.CanQuit)
                 quitButton.SetActive(false);
+            FurnaceMenuSmith.Publish();
         }
 
         private void Update()
@@ -85,6 +89,40 @@ namespace FurnaceRhythm.Behaviors
 
             FurnaceMenuEventBus.RequestCue(FurnaceUiCue.Confirm);
             StartCoroutine(Depart(() => FurnaceSceneLoader.TryLoadThroughLoadingScreen(characterScene, loadingScene)));
+        }
+
+        /// <summary>
+        /// Opens the forge shop for the active smith. A player with no smith yet goes to the character screen to awaken one first,
+        /// since purchases belong to a smith.
+        /// </summary>
+        public void OpenShop()
+        {
+            if (_departing || FurnaceSceneLoader.IsTransitioning)
+                return;
+
+            FurnacePlayerAccount account = FurnacePlayerStore.Account;
+            bool hasSmith = account != null && account.ActiveCharacter != null && !string.IsNullOrEmpty(forgeScene);
+            string target = hasSmith ? forgeScene : characterScene;
+            if (string.IsNullOrEmpty(target))
+                return;
+
+            if (hasSmith)
+                FurnaceForgeEntry.Request(FurnaceForgeEntryPage.Shop);
+            FurnaceMenuEventBus.RequestCue(FurnaceUiCue.Confirm);
+            StartCoroutine(Depart(() =>
+            {
+                bool started = FurnaceSceneLoader.TryLoadThroughLoadingScreen(target, loadingScene);
+                if (!started)
+                    FurnaceForgeEntry.Take();
+                return started;
+            }));
+        }
+
+        /// <summary>Assigns the forge scene before the scene is saved by the editor builder.</summary>
+        /// <param name="forge">Forge scene name.</param>
+        public void SetForgeScene(string forge)
+        {
+            forgeScene = forge;
         }
 
         /// <summary>Assigns the character screen scene before the scene is saved by the editor builder.</summary>

@@ -28,6 +28,7 @@ namespace FurnaceRhythm.Behaviors
         private readonly List<FurnaceWorkshopItemView> _revealed = new List<FurnaceWorkshopItemView>();
         private FurnaceWorkshopRules _rules;
         private IFurnaceRandom _random;
+        private FurnaceRaceModifiers _modifiers;
         private FurnaceWorkshopPage _page;
         private int _selectedRock;
         private int _strikes;
@@ -73,6 +74,16 @@ namespace FurnaceRhythm.Behaviors
             _rules = rules ?? throw new ArgumentNullException(nameof(rules));
             _random = random ?? new FurnaceSystemRandom(Environment.TickCount);
             _initialized = true;
+        }
+
+        /// <summary>
+        /// Applies the active smith's race to mining (power, discovery, rare ore, yield), crafting quality and sell prices.
+        /// Set by the scene root after <see cref="Initialize"/>.
+        /// </summary>
+        /// <param name="modifiers">The smith's race modifiers, or null for none.</param>
+        public void UseModifiers(FurnaceRaceModifiers modifiers)
+        {
+            _modifiers = modifiers;
         }
 
         private static FurnaceCharacter ActiveCharacter
@@ -206,7 +217,7 @@ namespace FurnaceRhythm.Behaviors
                 return;
             }
 
-            FurnaceCraftResult result = FurnaceCrafting.Complete(character, _rules, _craftId, performance, DateTime.UtcNow.Ticks);
+            FurnaceCraftResult result = FurnaceCrafting.Complete(character, _rules, _craftId, performance, DateTime.UtcNow.Ticks, _modifiers);
             _craftId = null;
             _resultWeapon = result.Weapon != null ? ToView(result.Weapon) : null;
             switch (result.Status)
@@ -399,11 +410,11 @@ namespace FurnaceRhythm.Behaviors
             _strikes++;
             _strikeSerial++;
             _message = string.Empty;
-            if (_strikes < rock.HitsToBreak)
+            if (_strikes < FurnaceMining.HitsFor(rock, _modifiers))
                 return;
 
             _strikes = 0;
-            FurnaceMiningResult result = FurnaceMining.Mine(character.Inventory, _rules.Rocks, rock.Id, _random);
+            FurnaceMiningResult result = FurnaceMining.Mine(character.Inventory, _rules.Rocks, rock.Id, _random, _modifiers);
             if (result.Status != FurnaceMiningStatus.Mined)
             {
                 _message = result.Status == FurnaceMiningStatus.InventoryFull ? "THE STOREROOM IS FULL" : "THE ROCK WOULD NOT BREAK";
@@ -516,7 +527,7 @@ namespace FurnaceRhythm.Behaviors
 
             _sellConfirming = false;
             string name = weapon.DisplayName.ToUpperInvariant();
-            FurnaceSellStatus status = FurnaceArmory.Sell(character, weapon.Id, _rules.Sell, _rules.Materials, true, out long price);
+            FurnaceSellStatus status = FurnaceArmory.Sell(character, weapon.Id, _rules.Sell, _rules.Materials, true, _modifiers, out long price);
             switch (status)
             {
                 case FurnaceSellStatus.Sold:
@@ -835,7 +846,7 @@ namespace FurnaceRhythm.Behaviors
 
                     s.Rocks[index] = new FurnaceWorkshopRockView
                     {
-                        Id = rock.Id, Name = rock.DisplayName, Tint = rock.Tint, HitsToBreak = rock.HitsToBreak,
+                        Id = rock.Id, Name = rock.DisplayName, Tint = rock.Tint, HitsToBreak = FurnaceMining.HitsFor(rock, _modifiers),
                         Odds = rock.Rolls + " DRAWS:  " + odds,
                     };
                 }
@@ -917,7 +928,7 @@ namespace FurnaceRhythm.Behaviors
                 Materials = Describe(materials),
                 Id = weapon.Id,
                 Equipped = FurnaceArmory.IsEquipped(ActiveCharacter, weapon.Id),
-                SellPrice = _rules.Sell.PriceOf(weapon, _rules.Materials),
+                SellPrice = _rules.Sell.PriceOf(weapon, _rules.Materials, _modifiers),
                 Crafted = new DateTime(weapon.CreatedUtcTicks, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm"),
             };
         }

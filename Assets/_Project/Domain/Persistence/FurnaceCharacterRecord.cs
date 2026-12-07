@@ -42,5 +42,7 @@ namespace FurnaceRhythm.Domain
         public long ForgeCoins;
         /// <summary>Owned hammer IDs (save version 6; older saves own only the starter hammer).</summary>
         public string[] Hammers;
+        /// <summary>Hashes of redeem codes used (save version 7; older saves have used none).</summary>
+        public string[] RedeemedCodes;
     }
 }

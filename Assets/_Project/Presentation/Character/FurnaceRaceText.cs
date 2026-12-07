@@ -13,13 +13,13 @@ namespace FurnaceRhythm.Presentation
         public static readonly Color BonusColor = new Color32(0x7F, 0xD8, 0xB0, 0xFF);
         /// <summary>Colour of drawback lines.</summary>
         public static readonly Color DrawbackColor = new Color32(0xF0, 0x86, 0x7A, 0xFF);
-        /// <summary>Colour of the note on effects that wait for a planned system.</summary>
+        /// <summary>Colour of the note that says where a workshop effect applies.</summary>
         public static readonly Color DormantColor = new Color32(0x8A, 0xA3, 0x9F, 0xFF);
 
-        /// <summary>Gets whether this build already applies the stat in the rhythm shift.</summary>
+        /// <summary>Gets whether the stat applies in the rhythm shift itself; the others apply in the workshop (mining, crafting, selling, coins).</summary>
         /// <param name="stat">The stat.</param>
-        /// <returns>True for shift stats; false for stats waiting on a planned system.</returns>
-        public static bool IsActiveNow(FurnaceRaceStat stat)
+        /// <returns>True for shift stats.</returns>
+        public static bool IsShiftStat(FurnaceRaceStat stat)
         {
             return (int)stat < (int)FurnaceRaceStat.OreDiscovery;
         }
@@ -55,7 +55,7 @@ namespace FurnaceRhythm.Presentation
                 default: text = signed + " " + modifier.Stat; break;
             }
 
-            if (!IsActiveNow(modifier.Stat))
+            if (!IsShiftStat(modifier.Stat))
                 // Own indented line, so a long note never wraps under the bullet.
                 text += "\n<indent=1.1em><size=72%><color=#" + ColorUtility.ToHtmlStringRGB(DormantColor) + ">" + SystemNote(modifier.Stat) + "</color></size></indent>";
             return text;
@@ -71,12 +71,12 @@ namespace FurnaceRhythm.Presentation
                 return "—";
 
             StringBuilder builder = new StringBuilder();
-            // Active effects first so the player reads what matters today before what is coming.
+            // Shift effects first, then the workshop ones (each with a note saying where it applies).
             for (int pass = 0; pass < 2; pass++)
             {
                 foreach (FurnaceRaceStatModifier modifier in race.Modifiers)
                 {
-                    bool active = IsActiveNow(modifier.Stat);
+                    bool active = IsShiftStat(modifier.Stat);
                     if ((pass == 0) != active || (modifier.Value > 0f) != bonuses || modifier.Value == 0f)
                         continue;
                     if (builder.Length > 0)
@@ -178,12 +178,13 @@ namespace FurnaceRhythm.Presentation
         {
             switch (stat)
             {
-                case FurnaceRaceStat.OreDiscovery:
-                case FurnaceRaceStat.RareOreChance:
-                case FurnaceRaceStat.MiningPower: return "WITH ORE MINING";
-                case FurnaceRaceStat.MaterialYield: return "WITH MATERIALS";
-                case FurnaceRaceStat.WeaponQuality: return "WITH WEAPON CRAFTING";
-                default: return "WITH THE FORGE ECONOMY";
+                case FurnaceRaceStat.OreDiscovery: return "CHANCE OF A BONUS DRAW PER ROCK";
+                case FurnaceRaceStat.RareOreChance: return "RARE MATERIALS DROP MORE OFTEN";
+                case FurnaceRaceStat.MiningPower: return "CHANGES STRIKES NEEDED PER ROCK";
+                case FurnaceRaceStat.MaterialYield: return "MORE OF EACH MINED MATERIAL";
+                case FurnaceRaceStat.WeaponQuality: return "APPLIED TO CRAFTED WEAPON QUALITY";
+                case FurnaceRaceStat.WeaponSellValue: return "APPLIED WHEN SELLING WEAPONS";
+                default: return "ADDED TO FORGE COINS FROM SHIFTS";
             }
         }
     }

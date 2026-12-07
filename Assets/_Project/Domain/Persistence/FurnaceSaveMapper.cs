@@ -13,9 +13,9 @@ namespace FurnaceRhythm.Domain
         /// <summary>
         /// The save format this build writes. Version 2 added forge experience; version 3 added collectible cards, the
         /// reward ledger and tutorial completion; version 4 weapons and the pending craft; version 5 Forge Coins;
-        /// version 6 owned hammers and the coins each reward paid. Older versions load with those empty.
+        /// version 6 owned hammers and the coins each reward paid, version 7 used redeem codes. Older versions load with those empty.
         /// </summary>
-        public const int CurrentVersion = 6;
+        public const int CurrentVersion = 7;
         /// <summary>Race ID used when a saved race ID is malformed.</summary>
         public const string UnknownRaceId = "unknown";
 
@@ -84,6 +84,7 @@ namespace FurnaceRhythm.Domain
                     StarterKitGranted = character.StarterKitGranted,
                     ForgeCoins = character.Wallet.ForgeCoins,
                     Hammers = new List<string>(character.OwnedHammers).ToArray(),
+                    RedeemedCodes = new List<string>(character.RedeemedCodes).ToArray(),
                 };
             }
 
@@ -268,6 +269,12 @@ namespace FurnaceRhythm.Domain
             {
                 if (!character.AddHammer(hammer) && !character.OwnsHammer(hammer))
                     problems.Add("Dropped an invalid hammer.");
+            }
+
+            foreach (string code in record.RedeemedCodes ?? new string[0])
+            {
+                if (!character.MarkRedeemed(code) && !character.HasRedeemed(code))
+                    problems.Add("Dropped an invalid redeem code record.");
             }
 
             string equippedHammer = FurnaceRaceDefinition.IsValidId(record.HammerId) ? record.HammerId : FurnaceCharacter.StarterHammerId;

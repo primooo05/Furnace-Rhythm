@@ -61,12 +61,34 @@ namespace FurnaceRhythm.Domain
         /// <returns>True when owned.</returns>
         public bool OwnsHammer(string hammerId) => hammerId != null && _hammers.Contains(hammerId);
 
-        // Only the shop (and the save mapper) grant hammers, so ownership always comes from a validated transaction.
+        // Only the shop, redeem codes and the save mapper grant hammers, so ownership always comes from a validated transaction.
         internal bool AddHammer(string hammerId)
         {
             if (!FurnaceRaceDefinition.IsValidId(hammerId) || _hammers.Contains(hammerId) || _hammers.Count >= MaxHammers)
                 return false;
             _hammers.Add(hammerId);
+            return true;
+        }
+
+        /// <summary>Most redeem codes one character can use.</summary>
+        public const int MaxRedeemedCodes = 256;
+
+        private readonly List<string> _redeemedCodes = new List<string>();
+
+        /// <summary>Gets the hashes of redeem codes this character has used, in order.</summary>
+        public IReadOnlyList<string> RedeemedCodes => _redeemedCodes;
+
+        /// <summary>Gets whether this character has used a code.</summary>
+        /// <param name="codeHash">Code hash.</param>
+        /// <returns>True when used.</returns>
+        public bool HasRedeemed(string codeHash) => codeHash != null && _redeemedCodes.Contains(codeHash);
+
+        // Only code redemption (and the save mapper) mark codes, together with the reward.
+        internal bool MarkRedeemed(string codeHash)
+        {
+            if (!FurnaceRedeem.IsValidHash(codeHash) || _redeemedCodes.Contains(codeHash) || _redeemedCodes.Count >= MaxRedeemedCodes)
+                return false;
+            _redeemedCodes.Add(codeHash);
             return true;
         }
 

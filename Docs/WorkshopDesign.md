@@ -172,7 +172,7 @@ with the card, and the shift summary shows the total. A clean five-workpiece shi
 | Category | What | Price comes from |
 |---|---|---|
 | Rocks | One rock | The rock's own price: Rusty 10, Crystal 40, Ancient 120 |
-| Materials | One unit of Coal, Iron or Copper | Shop offers in the config: 6, 15 and 30 |
+| Materials | One unit of Coal, Iron or Copper | Shop offers in the config: 6, 15 and 33 |
 | Hammers | A hammer skin | The hammer's price, with a forge-rank requirement |
 | Slots | The next locked character slot | The character slot config: 2,500 and 7,500 |
 
@@ -184,8 +184,12 @@ the item, in one step. A refusal changes nothing. Coins never go negative, a ham
 `purchases` and `coins_spent` counters record each purchase. The UI asks first: BUY shows the price, CONFIRM PURCHASE spends it,
 and NOT NOW cancels. Every purchase is saved at once.
 
-**Hammer skins.** Five hammers, all with original names: Apprentice (free, everyone owns it), Cinderbite (450, rank 2),
-Frostline (1,200, rank 3), Verdigris Maul (3,000, rank 5) and Starfall (7,000, rank 8). Each has its own strike spark color,
+**Hammer skins.** Ten hammers, all with original names: Apprentice (free, everyone owns it), Cinderbite (450, rank 2),
+Frostline (1,200, rank 3), Verdigris Maul (3,000, rank 5) and Starfall (7,000, rank 8), plus five Mythic hammers. Four are named
+for the developers and come only from redeem codes (price 0, so the shop never sells them; once owned they appear in the Hammers
+tab to equip): Primmer's Tidebreaker (blue), Aela's Blossom Hammer (pink) and Lowis's Emerald Warden (green) with a 9% bonus, and
+Wvlf's Crimson Fang (crimson), the best hammer, with the 10% maximum. The fifth, Charm (dusky plum, 9%), is sold for 12,000 at
+rank 12. Each has its own strike spark color,
 head color and strike pitch. These are cosmetic and are kept separate from the one gameplay modifier: a small Forge Coin bonus on
 shift rewards (Frostline 3%, Verdigris 5%, Starfall 8%; at most 10%). No hammer changes timing windows, score or weapon quality,
 so nothing bought makes the rhythm easier. The bonus is worked out on the shift's running total, so it pays the full percentage
@@ -201,11 +205,33 @@ materials, weapons and hammers. The forge scene applies the slot config on load,
   for 120), so buying a rock is roughly a fair trade. The profit comes from crafting it into a weapon, and the weapon's price
   depends on quality, which only rhythm decides.
 - Bought materials cannot be turned into profit. Even at quality 100, a weapon made only from shop materials sells for less than
-  the materials cost. This is why Copper is 30 and not 24: at 24, a perfect Copper Hatchet would have made a profit with no
-  mining. A test enforces both rules.
+  the materials cost. This is why Copper is 33: at 24 a perfect Copper Hatchet made a profit with no mining, and at 30 it still did
+  for a Gildhand smith (+12% sell value, Milestone 07: cost 81, sale 85). At 33 it costs 87. Tests enforce this for every race.
 - A first hammer costs about five good shifts. A second character slot costs about 25–30 shifts, or a few good weapon sales.
 
-## Saves (versions 4, 5 and 6)
+## Race effects in the workshop (Milestone 07)
+
+The smith's race now applies outside the rhythm shift too: Mining Power changes the strikes per rock, Ore Discovery can add a bonus
+draw, Rare Ore Chance weights up Rare-or-better drops, Material Yield scales each drop, Weapon Quality scales the crafted quality,
+Weapon Sell Value scales sell prices, and Forge Coin Gain adds to the hammer's coin bonus. Details and numbers are in
+[RaceSystemDesign.md](RaceSystemDesign.md), section 10. The shop's prices are not changed by race. The balance tests still pass with
+the strongest economy race (Gildhand, +12% sell value): bought materials still never craft into a profit for any race (`NoRaceCanProfitFromBuyingMaterialsToCraftAndSell`).
+
+## Redeem codes
+
+The main menu has a REDEEM CODE panel. A code is typed (case, spaces and dashes are ignored) and REDEEM, or Enter, sends it to
+`FurnaceRedeemController`, which calls the domain service `FurnaceRedeem.Redeem`. The view only displays the result.
+
+- Rewards go to the active smith at once and the account is saved straight away. Each code works once per smith; a second smith
+  can use it once too.
+- Kinds of code: one per developer hammer, one that gives every hammer in the catalog, and one that gives 50,000 Forge Coins.
+- A refused code changes nothing. A code whose hammers are already owned, or whose coins would overflow the wallet, is refused and
+  is not used up.
+- Only salted SHA-256 hashes of the codes are in the source (`FurnaceDefaultWorkshop.CreateRedeemCodes`); the plain codes are kept
+  by the team. To add a code, put `FurnaceRedeem.HashOf("NEW-CODE")` and its reward in that list.
+- This is an offline game, so codes are a convenience, not a security boundary: anyone who learns a code can use it.
+
+## Saves (versions 4, 5, 6 and 7)
 
 Version 4 adds three things to each character: `Weapons`; `HasPendingCraft` with `PendingCraft`; and `StarterKitGranted`.
 Saves from versions 1–3 load with no weapons, no pending craft and the kit not yet given. Their inventory is kept, and nothing
@@ -219,8 +245,13 @@ Version 6 adds `Hammers` (owned hammer IDs) to each character and `Coins` to eac
 starter hammer, and their ledger entries paid 0 coins. An invalid hammer ID is dropped with a warning. An equipped hammer the
 character does not own is replaced by the starter hammer, also with a warning. Unlocked slots were already saved.
 
+Version 7 adds `RedeemedCodes` (hashes of the codes each character has used). Older saves have used none. An invalid entry is
+dropped with a warning.
+
 ## Known limitations
 
+- The redeem panel always uses the built-in hammer list (`FurnaceDefaultWorkshop.CreateHammers`), because the main menu does not
+  load the workshop config. A hammer added only in the config asset cannot be granted by a code.
 - The character profile shows a hammer by a name made from its ID (for example "Hammer Frostline"), because the character
   scene does not load the workshop config.
 - A coin bonus restarts its running total when the forge scene reloads in the middle of a shift, so at most 1 coin of rounding

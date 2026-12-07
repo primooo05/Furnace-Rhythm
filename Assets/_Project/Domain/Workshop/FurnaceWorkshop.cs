@@ -266,7 +266,18 @@ namespace FurnaceRhythm.Domain
         /// <param name="nowUtcTicks">Current time, UTC ticks.</param>
         /// <returns>The result.</returns>
         public static FurnaceCraftResult Complete(FurnaceCharacter character, FurnaceWorkshopRules rules, string craftId, FurnaceRunPerformance performance,
-            long nowUtcTicks)
+            long nowUtcTicks) => Complete(character, rules, craftId, performance, nowUtcTicks, null);
+
+        /// <summary>Finishes the pending craft, with the smith's race Weapon Quality applied to the rhythm quality (kept within 0–100).</summary>
+        /// <param name="character">The smith.</param>
+        /// <param name="rules">Workshop rules.</param>
+        /// <param name="craftId">The craft being finished.</param>
+        /// <param name="performance">The run's rhythm result.</param>
+        /// <param name="nowUtcTicks">Current time, UTC ticks.</param>
+        /// <param name="modifiers">The smith's race modifiers, or null for none.</param>
+        /// <returns>The result.</returns>
+        public static FurnaceCraftResult Complete(FurnaceCharacter character, FurnaceWorkshopRules rules, string craftId, FurnaceRunPerformance performance,
+            long nowUtcTicks, FurnaceRaceModifiers modifiers)
         {
             if (character == null)
                 throw new ArgumentNullException(nameof(character));
@@ -278,7 +289,7 @@ namespace FurnaceRhythm.Domain
             if (pending == null || pending.CraftId != craftId)
                 return new FurnaceCraftResult(FurnaceCraftStatus.NotPending, null, 0, false);
 
-            int quality = rules.Quality.Quality(performance);
+            int quality = QualityFor(rules.Quality.Quality(performance), modifiers);
             if (quality < rules.MinimumQuality || !rules.TryGetRecipe(pending.RecipeId, out FurnaceWeaponRecipe recipe))
             {
                 bool refund = rules.RefundOnFailure;
@@ -296,6 +307,16 @@ namespace FurnaceRhythm.Domain
             character.SetPendingCraft(null);
             character.Stats.AddToCounter(CraftedCounter, 1);
             return new FurnaceCraftResult(FurnaceCraftStatus.Created, weapon, quality, false);
+        }
+
+        /// <summary>Applies a race's Weapon Quality to a rhythm quality.</summary>
+        /// <param name="quality">Rhythm quality, 0–100.</param>
+        /// <param name="modifiers">The smith's race modifiers, or null for none.</param>
+        /// <returns>The adjusted quality, 0–100.</returns>
+        public static int QualityFor(int quality, FurnaceRaceModifiers modifiers)
+        {
+            float multiplier = modifiers != null ? modifiers.Multiplier(FurnaceModifierType.WeaponQuality) : 1f;
+            return Math.Max(0, Math.Min(100, (int)Math.Round(quality * multiplier, MidpointRounding.AwayFromZero)));
         }
 
         /// <summary>Builds a weapon. Materials decide properties, element and look; quality scales damage and durability and sets the rarity.</summary>

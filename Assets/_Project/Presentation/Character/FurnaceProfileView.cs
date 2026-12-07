@@ -120,8 +120,8 @@ namespace FurnaceRhythm.Presentation
                 : "CHOOSE YOUR SMITH, THEN BEGIN SHIFT");
             Set(rank, profile.ExperienceToNextRank > 0
                 ? "FORGE RANK " + profile.Rank + "   ·   " + FurnaceRaceText.Number(profile.ExperienceIntoRank) + " / " +
-                  FurnaceRaceText.Number(profile.ExperienceToNextRank) + " XP"
-                : "FORGE RANK " + profile.Rank + "   ·   MAX");
+                  FurnaceRaceText.Number(profile.ExperienceToNextRank) + " XP   ·   " + FurnaceRaceText.Number(profile.ForgeCoins) + " COINS"
+                : "FORGE RANK " + profile.Rank + "   ·   MAX   ·   " + FurnaceRaceText.Number(profile.ForgeCoins) + " COINS");
             if (experienceFill != null)
             {
                 float progress = profile.ExperienceToNextRank > 0
@@ -129,8 +129,10 @@ namespace FurnaceRhythm.Presentation
                     : 1f;
                 experienceFill.rectTransform.localScale = new Vector3(progress, 1f, 1f);
             }
-            Set(weapon, FurnaceRaceText.Item(profile.WeaponId, "None forged yet"));
-            Set(hammer, FurnaceRaceText.Item(profile.HammerId, "Bare hands"));
+            Set(weapon, !string.IsNullOrEmpty(profile.WeaponName) ? profile.WeaponName
+                : profile.WeaponCount > 0 ? "None equipped (" + FurnaceRaceText.Number(profile.WeaponCount) + " owned)"
+                : "None equipped");
+            Set(hammer, !string.IsNullOrEmpty(profile.HammerName) ? profile.HammerName : FurnaceRaceText.Item(profile.HammerId, "Bare hands"));
             Set(sessions, FurnaceRaceText.Number(profile.Sessions));
             Set(weaponsForged, FurnaceRaceText.Number(profile.WeaponsForged));
             Set(bestQuality, FurnaceRaceText.Quality(profile.HighestQuality));

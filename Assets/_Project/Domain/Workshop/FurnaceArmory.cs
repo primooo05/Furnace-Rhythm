@@ -93,7 +93,14 @@ namespace FurnaceRhythm.Domain
         /// <param name="weapon">The weapon.</param>
         /// <param name="materials">Material catalog for values; unknown materials are worth 0.</param>
         /// <returns>The price in Forge Coins.</returns>
-        public long PriceOf(FurnaceWeapon weapon, FurnaceMaterialCatalog materials)
+        public long PriceOf(FurnaceWeapon weapon, FurnaceMaterialCatalog materials) => PriceOf(weapon, materials, null);
+
+        /// <summary>Prices a weapon for a smith: the base price with the race's Weapon Sell Value applied, at least the minimum.</summary>
+        /// <param name="weapon">The weapon.</param>
+        /// <param name="materials">Material catalog for values.</param>
+        /// <param name="modifiers">The smith's race modifiers, or null for none.</param>
+        /// <returns>The price in Forge Coins.</returns>
+        public long PriceOf(FurnaceWeapon weapon, FurnaceMaterialCatalog materials, FurnaceRaceModifiers modifiers)
         {
             if (weapon == null)
                 throw new ArgumentNullException(nameof(weapon));
@@ -105,7 +112,8 @@ namespace FurnaceRhythm.Domain
             }
 
             double quality = MinQualityFactor + (MaxQualityFactor - MinQualityFactor) * weapon.Quality / 100d;
-            double price = Math.Round(value * MultiplierOf(weapon.Rarity) * quality, MidpointRounding.AwayFromZero);
+            double race = modifiers != null ? modifiers.Multiplier(FurnaceModifierType.WeaponSellValue) : 1d;
+            double price = Math.Round(value * MultiplierOf(weapon.Rarity) * quality * race, MidpointRounding.AwayFromZero);
             return Math.Max(MinimumPrice, (long)Math.Min(price, FurnaceWallet.MaxBalance));
         }
     }
@@ -194,7 +202,19 @@ namespace FurnaceRhythm.Domain
         /// <param name="price">The price paid, or 0.</param>
         /// <returns>The status.</returns>
         public static FurnaceSellStatus Sell(FurnaceCharacter character, string weaponId, FurnaceSellRules rules, FurnaceMaterialCatalog materials,
-            bool confirmedEquipped, out long price)
+            bool confirmedEquipped, out long price) => Sell(character, weaponId, rules, materials, confirmedEquipped, null, out price);
+
+        /// <summary>Sells a weapon at the smith's price (race Weapon Sell Value applied).</summary>
+        /// <param name="character">The smith.</param>
+        /// <param name="weaponId">Weapon ID.</param>
+        /// <param name="rules">Sell rules.</param>
+        /// <param name="materials">Material catalog for prices.</param>
+        /// <param name="confirmedEquipped">Whether the player confirmed selling an equipped weapon.</param>
+        /// <param name="modifiers">The smith's race modifiers, or null for none.</param>
+        /// <param name="price">The price paid, or 0.</param>
+        /// <returns>The status.</returns>
+        public static FurnaceSellStatus Sell(FurnaceCharacter character, string weaponId, FurnaceSellRules rules, FurnaceMaterialCatalog materials,
+            bool confirmedEquipped, FurnaceRaceModifiers modifiers, out long price)
         {
             if (rules == null)
                 throw new ArgumentNullException(nameof(rules));
@@ -204,7 +224,7 @@ namespace FurnaceRhythm.Domain
             bool equipped = IsEquipped(character, weaponId);
             if (equipped && !confirmedEquipped)
                 return FurnaceSellStatus.EquippedNeedsConfirmation;
-            long value = rules.PriceOf(weapon, materials);
+            long value = rules.PriceOf(weapon, materials, modifiers);
             if (value > 0 && character.Wallet.ForgeCoins > FurnaceWallet.MaxBalance - value)
                 return FurnaceSellStatus.WalletFull;
 

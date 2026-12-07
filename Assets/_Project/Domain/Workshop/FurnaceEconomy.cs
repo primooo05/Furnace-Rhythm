@@ -171,7 +171,23 @@ namespace FurnaceRhythm.Domain
         /// every fraction to per-workpiece rounding.
         /// </param>
         /// <returns>The coins, 0 or more.</returns>
-        public long ForWorkpiece(FurnaceWorkQuality quality, bool finishesRun, int bonusPercent, long earlierInRun = 0L)
+        public long ForWorkpiece(FurnaceWorkQuality quality, bool finishesRun, int bonusPercent, long earlierInRun = 0L) =>
+            ForWorkpiece(quality, finishesRun, bonusPercent, earlierInRun, 0);
+
+        /// <summary>Largest race Forge Coin Gain applied, in percent either way.</summary>
+        public const int MaxRacePercent = 50;
+
+        /// <summary>
+        /// Coins for a workpiece with both bonuses: the hammer's (capped at <see cref="FurnaceHammerDefinition.MaxCoinBonusPercent"/>) and the
+        /// race's Forge Coin Gain (capped at ±<see cref="MaxRacePercent"/>). They add up, and the total is worked out on the shift's running total.
+        /// </summary>
+        /// <param name="quality">Workpiece quality.</param>
+        /// <param name="finishesRun">Whether it is the shift's last workpiece.</param>
+        /// <param name="bonusPercent">Hammer bonus in percent.</param>
+        /// <param name="earlierInRun">Base coins of the shift's earlier workpieces.</param>
+        /// <param name="racePercent">Race Forge Coin Gain in percent.</param>
+        /// <returns>Coins to pay, never negative.</returns>
+        public long ForWorkpiece(FurnaceWorkQuality quality, bool finishesRun, int bonusPercent, long earlierInRun, int racePercent)
         {
             long amount = quality == FurnaceWorkQuality.Masterwork ? Masterwork
                 : quality == FurnaceWorkQuality.Fine ? Fine
@@ -179,10 +195,13 @@ namespace FurnaceRhythm.Domain
                 : 0L;
             if (finishesRun)
                 amount += RunBonus;
-            int bonus = Math.Max(0, Math.Min(FurnaceHammerDefinition.MaxCoinBonusPercent, bonusPercent));
+            int bonus = Math.Max(0, Math.Min(FurnaceHammerDefinition.MaxCoinBonusPercent, bonusPercent)) +
+                        Math.Max(-MaxRacePercent, Math.Min(MaxRacePercent, racePercent));
             long before = Math.Max(0L, earlierInRun);
-            return amount + (before + amount) * bonus / 100 - before * bonus / 100;
+            return Math.Max(0L, amount + FloorDiv((before + amount) * bonus, 100) - FloorDiv(before * bonus, 100));
         }
+
+        private static long FloorDiv(long value, long divisor) => value >= 0 ? value / divisor : -((-value + divisor - 1) / divisor);
 
         private static bool Valid(long amount) => amount >= 0 && amount <= MaxReward;
     }

@@ -1,6 +1,6 @@
 # Race, Awakening, Profile and Slot Design
 
-Status: implemented as the first progression milestone (see the final section for what is live and what is dormant).
+Status: implemented. Since Milestone 07 every effect is live (see the final section).
 
 ## 1. Research summary (design research only)
 
@@ -18,7 +18,7 @@ What Furnace Rhythm takes from this (design conclusions, our own): a single heav
 
 ## 2. Roster
 
-All names, lore and effects are original. Values are percentages unless marked as points or charges. "Active" effects change the current rhythm shift. "Dormant" effects are stored on the race now and are read by the planned Ore Rock, Material Inventory, Weapon Generation and Forge Coins systems when they exist.
+All names, lore and effects are original. Values are percentages unless marked as points or charges. "Active" effects change the current rhythm shift. The other effects (the last column, originally "dormant") apply in the workshop since Milestone 07: mining, crafting, selling and Forge Coins.
 
 | # | ID | Name | Rarity | Weight | Identity | Active bonuses | Active drawbacks | Dormant (future systems) |
 |---|---|---|---|---|---|---|---|---|
@@ -105,12 +105,24 @@ Settings stay in PlayerPrefs. Progression is a single JSON document (`JsonUtilit
 
 ## 9. Modifier integration for future systems
 
-Consumers get a character's set from one place, `FurnaceRaceModifiers.ForCharacter(character, roster)` (no modifiers for a missing character or a race absent from the catalog), then read `.Value(FurnaceModifierType.RareOreChance)`, `.Multiplier(...)` for percent types, or `.Whole(...)` for points, charges and steps. No consumer checks a race name. `FurnaceShiftScoring.FromModifiers` is the first consumer; ore, inventory, weapon generation and coins should follow the same pattern.
+Consumers get a character's set from one place, `FurnaceRaceModifiers.ForCharacter(character, roster)` (no modifiers for a missing character or a race absent from the catalog), then read `.Value(FurnaceModifierType.RareOreChance)`, `.Multiplier(...)` for percent types, or `.Whole(...)` for points, charges and steps. No consumer checks a race name. Consumers: `FurnaceShiftScoring.FromModifiers` (the shift), `FurnaceMining.HitsFor` / `FurnaceMining.Mine` (mining), `FurnaceCrafting.QualityFor` (crafting), `FurnaceSellRules.PriceOf` / `FurnaceArmory.Sell` (selling) and `FurnaceCoinRules.ForWorkpiece` (coins). The forge scene root (`FurnaceForgeGame`) builds the set once for the active smith and hands it to the forge and workshop controllers.
 
-## 10. What is live and what is dormant
+## 10. What is live
 
 Live now: rolling, the reveal, claiming and naming, the profile, slot display and switching, race scoring in Day 1 (Perfect/Good, the per-phase bonuses, combo bonus and cap, the combo shield, miss points and the Masterwork bonus), and per-character stats recorded after each order and shift.
 
-Dormant, shown in the UI as "with ore mining", "with weapon crafting" and so on: ore discovery, rare ore chance, mining power, material yield, weapon quality, sell value and Forge Coins. They are stored and clamped already. They take effect once the system that reads them exists.
+Workshop effects, live since Milestone 07 (the profile notes where each applies):
+
+| Effect | Applies as |
+|---|---|
+| Mining power | Strikes to break a rock are divided by (1 + power%), rounded, at least 1. Hammerjaw +15%: Ancient Rock 7 → 6 strikes. |
+| Ore discovery | That percent is the chance of one bonus draw per rock. |
+| Rare ore chance | Rare-or-better materials in a rock's drop table weigh (1 + chance%) as much. |
+| Material yield | Each drop is scaled; the fraction becomes one more unit by chance. A drop is never below 1. |
+| Weapon quality | The rhythm quality is scaled before rarity and failure are decided, kept within 0–100. |
+| Weapon sell value | The sell price (shown and paid) is scaled. |
+| Forge Coins | Added to the hammer's coin bonus on a shift's running total; the race part is capped at ±50%. |
+
+Random numbers are only drawn for effects a race has, so a race without workshop effects mines exactly as before.
 
 Scenes: `FurnaceRhythmCharacter` is built by **Furnace Rhythm > Build Character Scene**. That also runs as part of **Build Front-End Scenes**, which adds the PROFILE button to the main menu, puts the scene in Build Settings and gives Day 1 the race catalog. The race assets come from **Furnace Rhythm > Build Race Catalog**, which only creates missing assets and keeps designer edits.

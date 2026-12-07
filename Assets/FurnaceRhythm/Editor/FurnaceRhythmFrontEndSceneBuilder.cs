@@ -319,6 +319,9 @@ namespace FurnaceRhythm.EditorTools
             GameObject settingsObject = new GameObject("Settings Controller");
             settingsObject.transform.SetParent(context.Managers, false);
             FurnaceSettingsController settings = settingsObject.AddComponent<FurnaceSettingsController>();
+            GameObject redeemObject = new GameObject("Redeem Controller");
+            redeemObject.transform.SetParent(context.Managers, false);
+            redeemObject.AddComponent<FurnaceRedeemController>();
             AddAudio(context);
 
             RectTransform canvas = context.Canvas;
@@ -345,7 +348,7 @@ namespace FurnaceRhythm.EditorTools
             // Navigation.
             // Anchored to the top like the title, so the two never collide on short (ultrawide) canvases.
             RectTransform nav = Place(CreateRect(canvas, "Navigation"), new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(128f, -380f),
-                new Vector2(500f, 560f));
+                new Vector2(500f, 600f));
             VerticalLayoutGroup layout = nav.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.spacing = 12f;
             layout.childAlignment = TextAnchor.UpperLeft;
@@ -362,10 +365,12 @@ namespace FurnaceRhythm.EditorTools
             Stretch(playEmber.rectTransform, -90f, -60f, -90f, -60f);
             playEmber.gameObject.AddComponent<FurnaceGlowPulse>().Configure(playEmber, 0.22f, 0.08f, 0.5f, 0.05f, 0.02f);
 
-            Button profile = NavButton(nav, art, "Profile Button", "PROFILE", "SMITH  ·  SLOTS", null, Secondary, 74f, out _);
-            Button shop = NavButton(nav, art, "Shop Button", "SHOP", null, "SOON", Secondary, 74f, out _);
-            Button settingsButton = NavButton(nav, art, "Settings Button", "SETTINGS", "AUDIO  ·  DISPLAY", null, Secondary, 74f, out _);
-            Button credits = NavButton(nav, art, "Credits Button", "CREDITS", "THE CREW", null, Secondary, 74f, out _);
+            // Secondary buttons are 64 high so the REDEEM CODE entry fits without moving the title or footer.
+            Button profile = NavButton(nav, art, "Profile Button", "PROFILE", "SMITH  ·  SLOTS", null, Secondary, 64f, out _);
+            Button shop = NavButton(nav, art, "Shop Button", "SHOP", "HAMMERS  ·  ROCKS  ·  SLOTS", null, Secondary, 64f, out _);
+            Button settingsButton = NavButton(nav, art, "Settings Button", "SETTINGS", "AUDIO  ·  DISPLAY", null, Secondary, 64f, out _);
+            Button credits = NavButton(nav, art, "Credits Button", "CREDITS", "THE CREW", null, Secondary, 64f, out _);
+            Button redeem = NavButton(nav, art, "Redeem Button", "REDEEM CODE", "REWARDS", null, Secondary, 64f, out _);
 
             RectTransform spacer = CreateRect(nav, "Spacer");
             spacer.gameObject.AddComponent<LayoutElement>().preferredHeight = 6f;
@@ -378,15 +383,14 @@ namespace FurnaceRhythm.EditorTools
             quitStyle.LabelSize = 24f;
             Button quit = NavButton(nav, art, "Quit Button", "QUIT", null, null, quitStyle, 54f, out FurnaceButtonFeedback quitFeedback);
             quitFeedback.SetClickCue(true, FurnaceUiCue.Back);
-            LinkVertical(play, profile, shop, settingsButton, credits, quit);
+            LinkVertical(play, profile, shop, settingsButton, credits, redeem, quit);
 
             // Side panels.
-            Button shopBack;
             Button settingsBack;
             Button creditsBack;
-            FurnaceMenuTransition shopPanel = BuildShopPanel(canvas, art, out shopBack);
             FurnaceMenuTransition settingsPanel = BuildSettingsPanel(canvas, art, settings, out Selectable settingsFirst, out settingsBack);
             FurnaceMenuTransition creditsPanel = BuildCreditsPanel(canvas, art, out creditsBack);
+            FurnaceMenuTransition redeemPanel = BuildRedeemPanel(canvas, art, out TMP_InputField codeField, out Button redeemBack);
 
             // Footer.
             RectTransform footer = Stretch(CreateRect(canvas, "Footer"));
@@ -399,23 +403,28 @@ namespace FurnaceRhythm.EditorTools
             Place(hints.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-110f, 40f), new Vector2(900f, 26f));
             AddTransition(footer.gameObject, 0.6f, new Vector2(0f, -12f), 1f, false, true, 0.8f, false);
 
+            BuildSmithBadge(canvas, art);
+
             FurnaceMenuTransition fade = FadeOverlay(canvas, true);
 
             FurnaceMenuScreens screens = canvas.gameObject.AddComponent<FurnaceMenuScreens>();
             screens.Configure(
-                new[] { shopPanel, settingsPanel, creditsPanel },
-                new[] { (Selectable)shopBack, settingsFirst, creditsBack },
+                new[] { settingsPanel, creditsPanel, redeemPanel },
+                new[] { settingsFirst, (Selectable)creditsBack, codeField },
                 play);
 
             menu.Configure(LoadingSceneName, GameplaySceneName, quit.gameObject);
             menu.SetCharacterScene(FurnaceRhythmCharacterSceneBuilder.CharacterSceneName);
+            menu.SetForgeScene(FurnaceRhythmForgeSceneBuilder.ForgeSceneName);
             UnityEventTools.AddPersistentListener(play.onClick, menu.Play);
             UnityEventTools.AddPersistentListener(profile.onClick, menu.OpenProfile);
             UnityEventTools.AddPersistentListener(quit.onClick, menu.Quit);
-            UnityEventTools.AddIntPersistentListener(shop.onClick, screens.TogglePanel, 0);
-            UnityEventTools.AddIntPersistentListener(settingsButton.onClick, screens.TogglePanel, 1);
-            UnityEventTools.AddIntPersistentListener(credits.onClick, screens.TogglePanel, 2);
-            foreach (Button back in new[] { shopBack, settingsBack, creditsBack })
+            // SHOP opens the real forge shop for the active smith (the old "coming soon" panel is gone).
+            UnityEventTools.AddPersistentListener(shop.onClick, menu.OpenShop);
+            UnityEventTools.AddIntPersistentListener(settingsButton.onClick, screens.TogglePanel, 0);
+            UnityEventTools.AddIntPersistentListener(credits.onClick, screens.TogglePanel, 1);
+            UnityEventTools.AddIntPersistentListener(redeem.onClick, screens.TogglePanel, 2);
+            foreach (Button back in new[] { settingsBack, creditsBack, redeemBack })
                 UnityEventTools.AddPersistentListener(back.onClick, screens.CloseActive);
             UnityEventTools.AddPersistentListener(menu.BackRequested, screens.Back);
             UnityEventTools.AddPersistentListener(menu.DepartureStarted, screens.Lock);
@@ -752,47 +761,100 @@ namespace FurnaceRhythm.EditorTools
             return card;
         }
 
-        private static FurnaceMenuTransition BuildShopPanel(RectTransform canvas, FurnaceMenuArt art, out Button back)
+        // Top-right summary of the active smith, so the menu reflects saved progress (rank, coins, equipped hammer).
+        private static void BuildSmithBadge(RectTransform canvas, FurnaceMenuArt art)
         {
-            Card(canvas, art, "Shop Panel", "01  /  SMITHY MARKET", "SHOP", Coral, out RectTransform body, out back,
+            RectTransform badge = CreatePanel(canvas, "Smith Badge", art, Slate, Hex("15242B", 0.94f), 3f);
+            Place(badge, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-110f, -48f), new Vector2(520f, 92f));
+            Image swatch = CreateImage(badge, "Hammer Swatch", art.Chamfer, Orange, UnityEngine.UI.Image.Type.Sliced, 2f);
+            Place(swatch.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(22f, 0f), new Vector2(14f, 56f));
+            TextMeshProUGUI name = CreateText(badge, "Smith Name", "NO SMITH YET", 28f, Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, 4f);
+            Place(name.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(52f, -12f), new Vector2(450f, 36f));
+            TextMeshProUGUI details = CreateText(badge, "Smith Details", string.Empty, 17f, Cyan, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, 6f);
+            Place(details.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(52f, -50f), new Vector2(450f, 28f));
+            badge.gameObject.AddComponent<FurnaceMenuSmithView>().Configure(name, details, swatch);
+            AddTransition(badge.gameObject, 0.6f, new Vector2(0f, 16f), 1f, false, true, 0.6f, false);
+        }
+
+        private static FurnaceMenuTransition BuildRedeemPanel(RectTransform canvas, FurnaceMenuArt art, out TMP_InputField field, out Button back)
+        {
+            RectTransform card = Card(canvas, art, "Redeem Panel", "03  /  FORGE CODES", "REDEEM CODE", Cyan, out RectTransform body, out back,
                 out FurnaceMenuTransition transition);
 
-            Image badge = CreateImage(body, "Coming Soon Badge", art.Chamfer, Coral, UnityEngine.UI.Image.Type.Sliced, 2f);
-            Place(badge.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -8f), new Vector2(230f, 44f));
-            TextMeshProUGUI badgeText = CreateText(badge.transform, "Label", "COMING SOON", 20f, Midnight, TextAlignmentOptions.Center, FontStyles.Bold, 6f);
-            Stretch(badgeText.rectTransform);
+            TextMeshProUGUI target = CreateText(body, "Target", "REDEEMING FOR", 18f, Cyan, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, 8f);
+            Place(target.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(672f, 28f));
 
-            TextMeshProUGUI description = CreateText(body, "Description",
-                "Tools, alloys, and forge upgrades will be traded here in a future update.\n" +
-                "<color=#C6C8B580>Nothing can be bought yet: this build has no currency or inventory.</color>",
-                24f, Cream, TextAlignmentOptions.TopLeft, FontStyles.Normal, 0f);
-            description.textWrappingMode = TextWrappingModes.Normal;
-            description.lineSpacing = 8f;
-            Place(description.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -78f), new Vector2(672f, 120f));
+            // Code input.
+            RectTransform root = CreateRect(body, "Code Field");
+            Place(root, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -40f), new Vector2(456f, 72f));
+            Image background = root.gameObject.AddComponent<Image>();
+            background.sprite = art.Chamfer;
+            background.type = UnityEngine.UI.Image.Type.Sliced;
+            background.color = Hex("0B1418");
+            RectTransform area = Stretch(CreateRect(root, "Text Area"), 20f, 6f, 20f, 6f);
+            area.gameObject.AddComponent<RectMask2D>();
+            TextMeshProUGUI placeholder = CreateText(area, "Placeholder", "XXXX-XXXX-XXXX", 28f, Alpha(Cream, 0.3f), TextAlignmentOptions.MidlineLeft,
+                FontStyles.Italic, 4f);
+            Stretch(placeholder.rectTransform);
+            TextMeshProUGUI text = CreateText(area, "Text", string.Empty, 28f, Cream, TextAlignmentOptions.MidlineLeft, FontStyles.Bold, 4f);
+            Stretch(text.rectTransform);
+            field = root.gameObject.AddComponent<TMP_InputField>();
+            field.targetGraphic = background;
+            field.textViewport = area;
+            field.textComponent = text;
+            field.placeholder = placeholder;
+            field.characterLimit = 40;
+            field.contentType = TMP_InputField.ContentType.Standard;
+            field.lineType = TMP_InputField.LineType.SingleLine;
+            field.caretColor = Cyan;
+            field.customCaretColor = true;
+            field.selectionColor = Alpha(Cyan, 0.35f);
+            field.fontAsset = TMP_Settings.defaultFontAsset;
+            field.pointSize = 28f;
+            ColorBlock colors = field.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = Hex("CFE8EC");
+            colors.selectedColor = Hex("CFE8EC");
+            field.colors = colors;
 
-            string[] categories = { "HAMMERS", "ALLOYS", "UPGRADES" };
-            for (int i = 0; i < categories.Length; i++)
-            {
-                RectTransform slot = CreatePanel(body, "Locked Slot", art, Hex("2A3D44"), Hex("111D22"), 2f);
-                Place(slot, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(i * 228f, 10f), new Vector2(212f, 230f));
-                Image shackle = CreateImage(slot, "Lock Shackle", art.Ring, Alpha(Slate, 0.9f));
-                Place(shackle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 46f), new Vector2(62f, 62f));
-                Image lockBody = CreateImage(slot, "Lock Body", art.Chamfer, Slate, UnityEngine.UI.Image.Type.Sliced, 2.5f);
-                Place(lockBody.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 12f), new Vector2(70f, 56f));
-                Image keyhole = CreateImage(lockBody.transform, "Keyhole", art.Rounded, Hex("111D22"), UnityEngine.UI.Image.Type.Sliced, 6f);
-                Place(keyhole.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(10f, 22f));
-                TextMeshProUGUI name = CreateText(slot, "Category", categories[i], 22f, Alpha(Cream, 0.75f), TextAlignmentOptions.Center, FontStyles.Bold, 6f);
-                Place(name.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 52f), new Vector2(200f, 30f));
-                TextMeshProUGUI locked = CreateText(slot, "State", "LOCKED", 15f, Alpha(Coral, 0.85f), TextAlignmentOptions.Center, FontStyles.Bold, 8f);
-                Place(locked.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(200f, 22f));
-            }
+            ButtonStyle redeemStyle = Primary;
+            redeemStyle.Centered = true;
+            redeemStyle.LabelSize = 28f;
+            Button redeem = CreateButton(body, "Redeem Submit", "REDEEM", art, redeemStyle, new Vector2(200f, 72f), out FurnaceButtonFeedback redeemFeedback);
+            // The controller plays a success or refusal cue once it has checked the code.
+            redeemFeedback.SetClickCue(false, FurnaceUiCue.Confirm);
+            Place((RectTransform)redeem.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(472f, -40f), new Vector2(200f, 72f));
 
+            Image accent = CreateImage(body, "Accent", art.Rounded, Cyan, UnityEngine.UI.Image.Type.Sliced, 8f);
+            Place(accent.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -136f), new Vector2(672f, 5f));
+
+            TextMeshProUGUI headline = CreateText(body, "Headline", "ENTER A CODE", 32f, Cream, TextAlignmentOptions.TopLeft, FontStyles.Bold, 4f,
+                art.GlowMaterial);
+            headline.textWrappingMode = TextWrappingModes.Normal;
+            Place(headline.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -158f), new Vector2(672f, 84f));
+            TextMeshProUGUI detail = CreateText(body, "Detail", string.Empty, 22f, Alpha(Cream, 0.8f), TextAlignmentOptions.TopLeft, FontStyles.Normal, 0f);
+            detail.textWrappingMode = TextWrappingModes.Normal;
+            detail.lineSpacing = 6f;
+            Place(detail.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, -248f), new Vector2(672f, 190f));
+
+            FurnaceRedeemView view = card.gameObject.AddComponent<FurnaceRedeemView>();
+            view.Configure(field, headline, detail, target, accent);
+            UnityEventTools.AddPersistentListener(redeem.onClick, view.Submit);
+            UnityEventTools.AddPersistentListener(field.onSubmit, view.SubmitText);
+
+            // Arrow keys move between the field, REDEEM and BACK.
+            Navigation fieldNav = new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = redeem, selectOnDown = back };
+            field.navigation = fieldNav;
+            Navigation redeemNav = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = field, selectOnDown = back };
+            redeem.navigation = redeemNav;
+            Navigation backNav = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = redeem };
+            back.navigation = backNav;
             return transition;
         }
 
         private static FurnaceMenuTransition BuildCreditsPanel(RectTransform canvas, FurnaceMenuArt art, out Button back)
         {
-            Card(canvas, art, "Credits Panel", "03  /  THE CREW", "CREDITS", Orange, out RectTransform body, out back,
+            Card(canvas, art, "Credits Panel", "02  /  THE CREW", "CREDITS", Orange, out RectTransform body, out back,
                 out FurnaceMenuTransition transition);
 
             VerticalLayoutGroup layout = body.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -853,7 +915,7 @@ namespace FurnaceRhythm.EditorTools
         private static FurnaceMenuTransition BuildSettingsPanel(RectTransform canvas, FurnaceMenuArt art, FurnaceSettingsController controller,
             out Selectable first, out Button back)
         {
-            RectTransform card = Card(canvas, art, "Settings Panel", "02  /  WORKSHOP CONTROLS", "SETTINGS", Cyan, out RectTransform body,
+            RectTransform card = Card(canvas, art, "Settings Panel", "01  /  WORKSHOP CONTROLS", "SETTINGS", Cyan, out RectTransform body,
                 out back, out FurnaceMenuTransition transition);
 
             VerticalLayoutGroup layout = body.gameObject.AddComponent<VerticalLayoutGroup>();

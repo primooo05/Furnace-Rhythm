@@ -28,7 +28,7 @@ namespace FurnaceRhythm.Domain
         public static readonly long[] CoinRewards = { 14L, 9L, 3L, 25L };
 
         /// <summary>Creates the default hammer skins. Names and looks are original to this project.</summary>
-        /// <returns>Five hammers, the free starter first.</returns>
+        /// <returns>Ten hammers, the free starter first; Wvlf's Crimson Fang is the top Mythic.</returns>
         public static FurnaceHammerCatalog CreateHammers()
         {
             return new FurnaceHammerCatalog(new[]
@@ -43,7 +43,37 @@ namespace FurnaceRhythm.Domain
                     "#7CF0A8", "#4E9C7A", 0.88d, 5),
                 new FurnaceHammerDefinition("hammer_starfall", "Starfall Hammer", FurnaceRarity.Legendary, 7000, 8, "Golden starfall sparks",
                     "#F2C14E", "#E8D9A0", 1.14d, 8),
+                // Mythic hammers honoring the team (code-only, price 0: see CreateRedeemCodes) and Charm (sold). Still cosmetic plus a capped coin bonus.
+                new FurnaceHammerDefinition("hammer_primmer", "Primmer's Tidebreaker", FurnaceRarity.Mythic, 0, 1, "Deep ocean-blue sparks",
+                    "#3D8BFF", "#1F4FA8", 1.04d, 9),
+                new FurnaceHammerDefinition("hammer_aela", "Aela's Blossom Hammer", FurnaceRarity.Mythic, 0, 1, "Soft petal-pink sparks",
+                    "#FF8FC8", "#E0609E", 1.18d, 9),
+                new FurnaceHammerDefinition("hammer_lowis", "Lowis's Emerald Warden", FurnaceRarity.Mythic, 0, 1, "Bright emerald-green sparks",
+                    "#3DFF7A", "#178A3E", 0.96d, 9),
+                new FurnaceHammerDefinition("hammer_charm", "Charm", FurnaceRarity.Mythic, 12000, 12, "Dusky plum and rose sparks",
+                    "#DFB6B2", "#522B5B", 1.22d, 9),
+                new FurnaceHammerDefinition("hammer_wvlf", "Wvlf's Crimson Fang", FurnaceRarity.Mythic, 0, 1, "Blazing crimson sparks",
+                    "#FF1F3D", "#9E0B1F", 0.82d, 10),
             });
+        }
+
+        /// <summary>
+        /// Creates the default redeem codes. Only salted hashes are stored (see <see cref="FurnaceRedeem.HashOf"/>); the plain codes are
+        /// kept by the team. Each developer code gives that developer's Mythic hammer, one gives every hammer, and one gives 50,000 Forge Coins.
+        /// </summary>
+        /// <param name="hammers">Hammer catalog the codes grant from.</param>
+        /// <returns>The codes.</returns>
+        public static FurnaceRedeemCatalog CreateRedeemCodes(FurnaceHammerCatalog hammers)
+        {
+            return new FurnaceRedeemCatalog(new[]
+            {
+                new FurnaceRedeemCode("5a05888bb123a089ebe1967afeb507d52d2135ee9e12b070fab04ade0fb65489", FurnaceRedeemRewardKind.Hammer, "hammer_wvlf"),
+                new FurnaceRedeemCode("bc6ea19b8060fccfd8df6e6c4d14a3c86b192c87ab71af8af1826ad5d945adde", FurnaceRedeemRewardKind.Hammer, "hammer_primmer"),
+                new FurnaceRedeemCode("6156160328b41a582c1835af6f5e4fa5c813ce47c14dc30a4b99f5caa564632d", FurnaceRedeemRewardKind.Hammer, "hammer_aela"),
+                new FurnaceRedeemCode("8d05e3310d36ee981970640997da6ab3f82770fcb3349b510038fa2b452e935e", FurnaceRedeemRewardKind.Hammer, "hammer_lowis"),
+                new FurnaceRedeemCode("a84efd90552c7dae3e246c284cb6416cd27a39236e7cb0e7f361dcb2d7716782", FurnaceRedeemRewardKind.AllHammers),
+                new FurnaceRedeemCode("f705f2af140f88e28ab86d62836812606863b44f589fd00586e2847ec41ff693", FurnaceRedeemRewardKind.Coins, coins: 50000),
+            }, hammers);
         }
 
         /// <summary>Creates the default economy: coin rewards, hammers, and Coal, Iron and Copper for sale at three to four times their value, so buying never beats mining.</summary>
@@ -52,7 +82,7 @@ namespace FurnaceRhythm.Domain
         public static FurnaceEconomyRules CreateEconomy(FurnaceMaterialCatalog materials)
         {
             return new FurnaceEconomyRules(new FurnaceCoinRules(CoinRewards[0], CoinRewards[1], CoinRewards[2], CoinRewards[3]), CreateHammers(),
-                new[] { new FurnaceMaterialOffer("mat_coal", 6), new FurnaceMaterialOffer("mat_iron", 15), new FurnaceMaterialOffer("mat_copper", 30) },
+                new[] { new FurnaceMaterialOffer("mat_coal", 6), new FurnaceMaterialOffer("mat_iron", 15), new FurnaceMaterialOffer("mat_copper", 33) },
                 materials);
         }
 

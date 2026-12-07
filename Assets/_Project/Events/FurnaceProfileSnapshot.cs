@@ -15,6 +15,14 @@ namespace FurnaceRhythm.Events
         public string WeaponId { get; set; } = string.Empty;
         /// <summary>Gets or sets the equipped hammer item ID, or empty.</summary>
         public string HammerId { get; set; } = string.Empty;
+        /// <summary>Gets or sets the equipped weapon's name, or empty when none is equipped.</summary>
+        public string WeaponName { get; set; } = string.Empty;
+        /// <summary>Gets or sets the equipped hammer's name, or empty to derive one from its ID.</summary>
+        public string HammerName { get; set; } = string.Empty;
+        /// <summary>Gets or sets the smith's Forge Coins.</summary>
+        public long ForgeCoins { get; set; }
+        /// <summary>Gets or sets how many weapons the smith owns.</summary>
+        public int WeaponCount { get; set; }
         /// <summary>Gets or sets completed shifts.</summary>
         public int Sessions { get; set; }
         /// <summary>Gets or sets forged weapons.</summary>
